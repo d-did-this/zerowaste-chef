@@ -23,7 +23,11 @@ export const metadata: Metadata = {
     title: "CincAI",
   },
   icons: {
-    icon: "/favicon.ico",
+    icon: [
+      { url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
+      { url: "/icons/icon-512.png", sizes: "512x512", type: "image/png" },
+    ],
+    apple: "/icons/icon-192.png",
   },
 };
 
@@ -33,7 +37,7 @@ export const viewport: Viewport = {
   maximumScale: 1,
   userScalable: false,
   viewportFit: "cover",
-  themeColor: "#f0f4f9",
+  themeColor: "#004730",
 };
 
 export default function RootLayout({

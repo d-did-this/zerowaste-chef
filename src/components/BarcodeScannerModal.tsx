@@ -21,6 +21,7 @@ export interface BarcodeProductResult {
 interface BarcodeScannerModalProps {
   onClose: () => void;
   onProductFound: (product: BarcodeProductResult) => void;
+  onFallbackToPhotoScan?: () => void;
 }
 
 const SAMPLE_BARCODES = [
@@ -32,11 +33,14 @@ const SAMPLE_BARCODES = [
 export default function BarcodeScannerModal({
   onClose,
   onProductFound,
+  onFallbackToPhotoScan,
 }: BarcodeScannerModalProps) {
   const [isClosing, setIsClosing] = useState(false);
   const [manualCode, setManualCode] = useState("");
   const [isLookingUp, setIsLookingUp] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [notFoundCode, setNotFoundCode] = useState<string | null>(null);
+  const [lookupStage, setLookupStage] = useState<"idle" | "decoding" | "querying" | "found" | "not_found">("idle");
   const [cameraStatus, setCameraStatus] = useState<"starting" | "scanning" | "unavailable">("starting");
 
   const videoRef = useRef<HTMLVideoElement | null>(null);
@@ -73,12 +77,15 @@ export default function BarcodeScannerModal({
       }
 
       setErrorMsg(null);
+      setNotFoundCode(null);
       setIsLookingUp(true);
+      setLookupStage("querying");
       try {
         const res = await fetch(`/api/barcode?code=${encodeURIComponent(cleaned)}`);
         const json = await res.json().catch(() => null);
 
         if (res.ok && json?.found && json.data) {
+          setLookupStage("found");
           stopCamera();
           onProductFound({
             barcode: cleaned,
@@ -88,9 +95,11 @@ export default function BarcodeScannerModal({
           return;
         }
         resolvedOnceRef.current = false;
-        setErrorMsg(json?.error || `No item found for barcode #${cleaned}. Try scanning photo.`);
+        setLookupStage("not_found");
+        setNotFoundCode(cleaned);
       } catch {
         resolvedOnceRef.current = false;
+        setLookupStage("idle");
         setErrorMsg("Network error looking up barcode. Check connection.");
       } finally {
         setIsLookingUp(false);
@@ -255,8 +264,8 @@ export default function BarcodeScannerModal({
           </button>
         </div>
 
-        {/* Camera / Viewfinder Area */}
-        <div className="relative w-full h-44 rounded-2xl overflow-hidden bg-slate-900 flex items-center justify-center shrink-0">
+        {/* Camera / Viewfinder Area with A1 Bottom Glass Dock HUD */}
+        <div className="relative w-full h-48 rounded-2xl overflow-hidden bg-slate-900 flex items-center justify-center shrink-0">
           <video
             ref={videoRef}
             playsInline
@@ -266,17 +275,106 @@ export default function BarcodeScannerModal({
           />
 
           {/* Scan Reticle Box */}
-          <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none px-6">
-            <div className="w-full max-w-[240px] h-24 rounded-2xl border-2 border-emerald-400/80 relative flex items-center justify-center bg-black/15">
+          <div className="absolute inset-x-0 top-3 flex flex-col items-center justify-center pointer-events-none px-6">
+            <div className="w-full max-w-[230px] h-20 rounded-2xl border-2 border-emerald-400/80 relative flex items-center justify-center bg-black/15">
               <div className="w-full h-[2px] bg-emerald-400/90 shadow-[0_0_8px_#34d399] animate-pulse" />
             </div>
-            <span className="mt-2 px-2.5 py-0.5 rounded-full bg-black/60 text-[10px] font-bold text-white">
-              {cameraStatus === "scanning"
-                ? "Scanning live camera for barcode..."
-                : cameraStatus === "starting"
-                ? "Initializing barcode reader..."
-                : "Camera offline — enter digits or upload photo below"}
-            </span>
+          </div>
+
+          {/* A1-Style Bottom Glass Dock HUD for Barcode Pipeline */}
+          <div
+            data-testid="barcode-a1-hud"
+            className="absolute inset-x-2 bottom-2 rounded-xl bg-slate-950/78 backdrop-blur-md border border-white/15 p-2 text-white shadow-xl space-y-1.5"
+          >
+            <div className="flex items-center justify-between gap-2 px-0.5">
+              <div className="flex items-center gap-1.5 min-w-0">
+                <span
+                  className={`w-1.5 h-1.5 rounded-full shrink-0 ${
+                    lookupStage === "not_found"
+                      ? "bg-amber-400"
+                      : isLookingUp
+                        ? "bg-emerald-400 animate-ping"
+                        : "bg-emerald-400"
+                  }`}
+                />
+                <span className="text-[10.5px] font-bold truncate text-white/95">
+                  {lookupStage === "querying"
+                    ? `Looking up #${manualCode}...`
+                    : lookupStage === "not_found"
+                      ? `Barcode #${notFoundCode} not in database`
+                      : lookupStage === "found"
+                        ? "Product matched!"
+                        : cameraStatus === "scanning"
+                          ? "Align barcode inside frame..."
+                          : cameraStatus === "starting"
+                            ? "Starting barcode reader..."
+                            : "Enter digits or upload photo below"}
+                </span>
+              </div>
+              <span className="font-mono text-[9.5px] font-bold text-emerald-300 shrink-0">
+                {lookupStage === "found"
+                  ? "100%"
+                  : lookupStage === "not_found"
+                    ? "0%"
+                    : lookupStage === "querying"
+                      ? "68%"
+                      : "LIVE"}
+              </span>
+            </div>
+
+            <div className="grid grid-cols-3 gap-1">
+              <div
+                className={`rounded-lg border px-1.5 py-0.5 text-center text-[9px] font-mono font-bold truncate ${
+                  cameraStatus === "scanning" || lookupStage !== "idle"
+                    ? "bg-emerald-500/20 border-emerald-400/60 text-emerald-200"
+                    : "bg-white/5 border-white/10 text-white/50"
+                }`}
+              >
+                1 · Scan
+              </div>
+              <div
+                className={`rounded-lg border px-1.5 py-0.5 text-center text-[9px] font-mono font-bold truncate ${
+                  lookupStage === "querying"
+                    ? "bg-emerald-500/25 border-emerald-400 text-emerald-200 animate-pulse"
+                    : lookupStage === "found"
+                      ? "bg-emerald-500/30 border-emerald-400 text-emerald-200"
+                      : lookupStage === "not_found"
+                        ? "bg-amber-500/25 border-amber-400 text-amber-200"
+                        : "bg-white/5 border-white/10 text-white/45"
+                }`}
+              >
+                2 · OFF DB
+              </div>
+              <div
+                className={`rounded-lg border px-1.5 py-0.5 text-center text-[9px] font-mono font-bold truncate ${
+                  lookupStage === "found"
+                    ? "bg-emerald-500/30 border-emerald-400 text-emerald-200"
+                    : lookupStage === "not_found"
+                      ? "bg-rose-500/25 border-rose-400 text-rose-200"
+                      : "bg-white/5 border-white/10 text-white/45"
+                }`}
+              >
+                {lookupStage === "not_found" ? "Not Found" : "3 · Match"}
+              </div>
+            </div>
+
+            <div className="w-full h-1 rounded-full bg-white/15 overflow-hidden">
+              <div
+                className={`h-full rounded-full transition-all duration-300 ${
+                  lookupStage === "not_found" ? "bg-amber-400" : "bg-emerald-400"
+                }`}
+                style={{
+                  width:
+                    lookupStage === "found"
+                      ? "100%"
+                      : lookupStage === "not_found"
+                        ? "100%"
+                        : lookupStage === "querying"
+                          ? "68%"
+                          : "22%",
+                }}
+              />
+            </div>
           </div>
         </div>
 
@@ -346,6 +444,56 @@ export default function BarcodeScannerModal({
             ))}
           </div>
         </div>
+
+        {/* Prominent Not-In-Database Fallback Card */}
+        {notFoundCode && (
+          <div
+            data-testid="barcode-not-found-card"
+            className="rounded-2xl bg-amber-500/12 border-2 border-amber-500/40 p-3.5 flex flex-col gap-2.5 animate-pop-up"
+          >
+            <div className="flex items-start gap-2.5">
+              <div className="w-9 h-9 rounded-xl bg-amber-500/20 text-amber-700 flex items-center justify-center shrink-0">
+                <span className="material-symbols-outlined text-xl">search_off</span>
+              </div>
+              <div className="min-w-0">
+                <h3 className="text-xs font-black text-foreground leading-tight">
+                  Product Not in Barcode Database
+                </h3>
+                <p className="text-[11px] font-semibold text-muted leading-snug mt-0.5">
+                  Barcode <span className="font-mono font-extrabold text-foreground">#{notFoundCode}</span> was not found in Open Food Facts. Please take a picture of the product with AI Scanner instead.
+                </p>
+              </div>
+            </div>
+            <div className="flex items-center gap-2">
+              <button
+                onClick={() => {
+                  stopCamera();
+                  if (onFallbackToPhotoScan) {
+                    onFallbackToPhotoScan();
+                  } else {
+                    requestClose();
+                  }
+                }}
+                className="flex-1 py-2.5 px-3 rounded-xl bg-[#004730] text-white text-[11px] font-extrabold inline-flex items-center justify-center gap-1.5 shadow-sm active:scale-95 transition-all cursor-pointer"
+                type="button"
+              >
+                <span className="material-symbols-outlined text-sm">photo_camera</span>
+                <span>Take Photo Instead</span>
+              </button>
+              <button
+                onClick={() => {
+                  setNotFoundCode(null);
+                  setLookupStage("idle");
+                  setManualCode("");
+                }}
+                className="py-2.5 px-3 rounded-xl neo-raised-sm text-[11px] font-extrabold text-foreground active:scale-95 transition-all cursor-pointer"
+                type="button"
+              >
+                Retry
+              </button>
+            </div>
+          </div>
+        )}
 
         {errorMsg && (
           <div className="rounded-xl bg-rose-500/10 border border-rose-500/25 px-3 py-2 text-[11px] font-bold text-rose-700 flex items-center gap-2">

@@ -1,23 +1,25 @@
 {
-  "name": "ZeroWaste Chef",
-  "short_name": "ZeroWaste",
-  "description": "Smart Neumorphic & Skeuomorphic AI Kitchen & Digital Pantry Assistant",
-  "start_url": "/official_v2.0",
-  "display": "standalone",
-  "display_override": [
-    "fullscreen",
-    "standalone",
-    "window-controls-overlay"
-  ],
-  "orientation": "portrait",
-  "background_color": "#f0f4f9",
-  "theme_color": "#f0f4f9",
+  "name": "CincAI — Smart Kitchen Assistant",
+  "short_name": "CincAI",
+  "description": "AI-powered Malaysian Digital Pantry, 3-Tier Produce Scanner, and Smart Zero-Waste Recipe Recommender.",
+  "start_url": "/official_v3.0",
   "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#004730",
+  "theme_color": "#004730",
   "icons": [
     {
-      "src": "/favicon.ico",
-      "sizes": "any",
-      "type": "image/x-icon"
+      "src": "/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
     }
   ]
 }

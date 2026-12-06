@@ -208,7 +208,11 @@ function RecipeMatchesView({
         if (diff !== 0) return diff;
       }
 
-      // Default sort ("pantry") and tie-breaker: highest pantry match first
+      // Default sort ("pantry") and tie-breaker: Fuzzy Logic Cookability Score first
+      const fuzzyDiff =
+        (b.fuzzyReadiness?.score ?? b.analysis.matchPercentage) -
+        (a.fuzzyReadiness?.score ?? a.analysis.matchPercentage);
+      if (fuzzyDiff !== 0) return fuzzyDiff;
       if (b.analysis.matchPercentage !== a.analysis.matchPercentage) {
         return b.analysis.matchPercentage - a.analysis.matchPercentage;
       }
@@ -235,8 +239,8 @@ function RecipeMatchesView({
       : sortBy === "appliances"
       ? "Sorted by least appliances"
       : engineMode === "ingredients-to-meals"
-      ? `≥75% pantry match • ${pantryItems.length} pantry item${pantryItems.length === 1 ? "" : "s"}`
-      : "Craving search across all cuisines";
+      ? `Fuzzy Readiness • ≥75% match • ${pantryItems.length} pantry item${pantryItems.length === 1 ? "" : "s"}`
+      : "Fuzzy Readiness across all cuisines";
 
   const renderSearchBar = (placement: "top-craving" | "list-filter") => (
     <div
@@ -745,6 +749,20 @@ function RecipeMatchesView({
                             style={{ backgroundColor: readinessColors.bg, color: readinessColors.text }}
                           >
                             {pct}% Ready
+                          </span>
+                        )}
+                        {hasPantry && r.fuzzyReadiness && (
+                          <span
+                            data-testid="fuzzy-readiness-badge"
+                            title={`Mamdani Fuzzy Cookability Score: ${r.fuzzyReadiness.score}/100`}
+                            className="px-2 py-0.5 rounded-full text-[9px] font-extrabold inline-flex items-center gap-1"
+                            style={{
+                              backgroundColor: r.fuzzyReadiness.badgeColors.bg,
+                              color: r.fuzzyReadiness.badgeColors.text,
+                            }}
+                          >
+                            <span>{r.fuzzyReadiness.label}</span>
+                            <span className="font-mono opacity-80">{r.fuzzyReadiness.score}</span>
                           </span>
                         )}
                         {r.diet.includes("Halal") && <HalalIcon size={20} />}

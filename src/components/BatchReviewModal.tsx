@@ -173,58 +173,81 @@ export default function BatchReviewModal({
           </div>
         </header>
 
-        {/* Focused One-at-a-Time Verification Card */}
-        <div className="flex-1 overflow-y-auto no-scrollbar px-4 py-2 flex flex-col gap-3">
+        {/* Focused One-at-a-Time Verification Card (Mirrors Single-Scan Result Card) */}
+        <div className="flex-1 overflow-y-auto no-scrollbar px-4 py-1.5 flex flex-col gap-2.5">
           <div
             key={`batch-card-${current.id}-${safeIdx}`}
-            className={`rounded-3xl p-4 neo-raised flex flex-col gap-3 ${
+            className={`rounded-3xl p-3.5 neo-raised flex flex-col gap-3 ${
               stepDir === "next" ? "animate-step-next" : "animate-step-prev"
             }`}
           >
-            {/* Thumbnail + Engine Badges + Toggle Edit */}
-            <div className="flex items-start gap-3">
-              <div className="w-20 h-20 rounded-2xl neo-sunken p-1 overflow-hidden shrink-0 relative bg-[#dbe1e8]">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={current.imageUrl}
-                  alt={current.name}
-                  className="w-full h-full object-cover rounded-xl"
-                />
-                <span className="absolute -bottom-0.5 -right-0.5 w-6 h-6 rounded-full bg-white shadow-sm flex items-center justify-center text-sm">
-                  {current.emoji}
+            {/* Centered Hero Photo with Floating Engine Badge & Edit Button */}
+            <div className="relative w-full h-44 sm:h-48 rounded-2xl neo-sunken p-1 overflow-hidden bg-[#dbe1e8] shrink-0">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={current.imageUrl}
+                alt={current.name}
+                className="w-full h-full object-cover rounded-xl"
+              />
+
+              {/* Top-left Engine & Confidence Pill */}
+              <span className="absolute top-2.5 left-2.5 px-2.5 py-1 rounded-full bg-slate-950/75 backdrop-blur-md text-white text-[9.5px] font-extrabold border border-white/15 shadow-sm">
+                {isAnalyzing
+                  ? "Analyzing..."
+                  : current.status === "error"
+                    ? "Needs Review"
+                    : `${current.engineUsed} · ${current.confidence}%`}
+              </span>
+
+              {/* Top-right Edit Toggle Pill */}
+              <button
+                onClick={() => setIsEditingCurrent((p) => !p)}
+                className={`absolute top-2.5 right-2.5 px-2.5 py-1 rounded-full text-[10px] font-extrabold inline-flex items-center gap-1 cursor-pointer shadow-sm backdrop-blur-md transition-all ${
+                  isEditingCurrent
+                    ? "bg-[#004730] text-white"
+                    : "bg-white/90 text-[#004730] hover:bg-white"
+                }`}
+                type="button"
+              >
+                <span className="material-symbols-outlined" style={{ fontSize: "12px" }}>
+                  {isEditingCurrent ? "check" : "edit"}
                 </span>
-              </div>
+                <span>{isEditingCurrent ? "Done" : "Edit"}</span>
+              </button>
 
-              <div className="flex-1 min-w-0">
-                <div className="flex items-center justify-between gap-1">
-                  <span className="px-2 py-0.5 rounded-full neo-sunken text-[9px] font-extrabold text-[#006948]">
-                    {isAnalyzing
-                      ? "Analyzing..."
-                      : current.status === "error"
-                      ? "Needs Review"
-                      : `${current.engineUsed} • ${current.confidence}%`}
+              {/* Bottom-right Emoji Bubble */}
+              <span className="absolute bottom-2.5 right-2.5 w-9 h-9 rounded-2xl bg-white/95 shadow-md flex items-center justify-center text-xl">
+                {current.emoji}
+              </span>
+
+              {/* Semi-Transparent Tech Overlay when Rechecking with Gemini */}
+              {isAnalyzing && (
+                <div
+                  className="absolute inset-0 bg-slate-950/65 backdrop-blur-sm flex flex-col items-center justify-center gap-2 text-white p-3 text-center"
+                  style={{
+                    backgroundImage:
+                      "linear-gradient(rgba(16, 185, 129, 0.08) 1px, transparent 1px), linear-gradient(90deg, rgba(16, 185, 129, 0.08) 1px, transparent 1px)",
+                    backgroundSize: "18px 18px",
+                  }}
+                >
+                  <span className="material-symbols-outlined text-2xl text-emerald-300 animate-spin">
+                    autorenew
                   </span>
-                  <button
-                    onClick={() => setIsEditingCurrent((p) => !p)}
-                    className={`px-2 py-1 rounded-lg text-[10px] font-extrabold inline-flex items-center gap-1 cursor-pointer ${
-                      isEditingCurrent ? "bg-[#004730] text-white" : "neo-raised-sm text-[#004730]"
-                    }`}
-                    type="button"
-                  >
-                    <span className="material-symbols-outlined" style={{ fontSize: "12px" }}>
-                      {isEditingCurrent ? "check" : "edit"}
-                    </span>
-                    <span>{isEditingCurrent ? "Done" : "Edit"}</span>
-                  </button>
+                  <span className="font-mono text-[10px] tracking-widest uppercase text-emerald-300 font-bold">
+                    GEMINI VISION // ANALYZING
+                  </span>
                 </div>
+              )}
+            </div>
 
-                <h3 className="text-base font-extrabold text-foreground leading-snug mt-1.5 truncate">
-                  {current.name}
-                </h3>
-                <p className="text-[11px] font-semibold text-muted truncate">
-                  {current.nameMalay || current.category} &bull; {current.quantity} {current.unit}
-                </p>
-              </div>
+            {/* Clean Info Block Below Hero Photo */}
+            <div className="text-center px-1">
+              <h3 className="text-lg font-extrabold text-foreground leading-tight truncate">
+                {current.name}
+              </h3>
+              <p className="text-[11px] font-semibold text-muted mt-0.5 truncate">
+                {current.nameMalay || current.category} &bull; {current.category}
+              </p>
             </div>
 
             {/* Inline Quick Quantity Adjust or Full Edit Fields */}

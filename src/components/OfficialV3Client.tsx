@@ -11,6 +11,7 @@ import ThemeSettingsModal from "@/components/ThemeSettingsModal";
 import ManualPantryModal from "@/components/ManualPantryModal";
 import BarcodeScannerModal, { BarcodeProductResult } from "@/components/BarcodeScannerModal";
 import BatchReviewModal, { BatchScanItem } from "@/components/BatchReviewModal";
+import WheelUnitPickerModal from "@/components/WheelUnitPickerModal";
 import OnboardingSpotlight, { TourCookMode, TourTabId } from "@/components/OnboardingSpotlight";
 import { hasCompletedOnboarding, markOnboardingCompleted } from "@/utils/onboardingStorage";
 import {
@@ -685,14 +686,24 @@ export default function OfficialV3Client() {
   // 3-TIER HYBRID PIPELINE (CincAI Custom CNN -> MobileNet-1K -> Gemini)
   // -------------------------------------------------------------
   const runHybridPipeline = async (sourceCanvas: HTMLCanvasElement, previewDataUrl: string) => {
+    const yieldPaint = () =>
+      new Promise<void>((resolve) =>
+        requestAnimationFrame(() => {
+          setTimeout(resolve, 45);
+        })
+      );
+
     setIsScanning(true);
-    setScanProgress(12);
-    setScanStatusStep("Tier 1: Checking Self-Trained CNN...");
+    setScanProgress(18);
+    setScanStatusStep("T1 · Checking Self-Trained CNN...");
     setScanTrace([
-      { id: "custom", label: "Self-Trained CNN", status: "running", detail: "Analyzing 16 classes..." },
-      { id: "mobilenet", label: "MobileNet-1K Edge", status: "pending", detail: "Standby" },
-      { id: "gemini", label: "Gemini Vision Cloud", status: "pending", detail: "Standby" },
+      { id: "custom", label: "T1 · CNN", status: "running", detail: "Checking..." },
+      { id: "mobilenet", label: "T2 · EDGE", status: "pending", detail: "Standby" },
+      { id: "gemini", label: "T3 · GEMINI", status: "pending", detail: "Standby" },
     ]);
+
+    // Yield one frame so the A1 Bottom Glass Dock paints immediately on shutter snap
+    await yieldPaint();
 
     const updateTrace = (
       id: "custom" | "mobilenet" | "gemini",
@@ -707,8 +718,8 @@ export default function OfficialV3Client() {
     // TIER 1: CincAI Custom 16-Class CNN (15 Malaysian/Produce Classes + "Other" OOD Gate)
     try {
       if (customModelRef.current && customLabelsRef.current.length > 0) {
-        setScanProgress(28);
-        setScanStatusStep("Tier 1: Running Self-Trained CNN...");
+        setScanProgress(32);
+        setScanStatusStep("T1 · Running Self-Trained CNN...");
 
         const customResult = await runCustomCincaiClassification(
           customModelRef.current,
@@ -720,12 +731,13 @@ export default function OfficialV3Client() {
           updateTrace(
             "custom",
             "success",
-            `${customResult.topIngredient.name} (${customResult.confidence}%)`
+            `${customResult.topIngredient.name} ${customResult.confidence}%`
           );
-          updateTrace("mobilenet", "skipped", "Bypassed (Tier 1 hit)");
-          updateTrace("gemini", "skipped", "Bypassed (0 cloud calls)");
-          setScanProgress(82);
-          setScanStatusStep("Matching Malaysian Culinary DB...");
+          updateTrace("mobilenet", "skipped", "Bypassed");
+          updateTrace("gemini", "skipped", "0 API");
+          setScanProgress(85);
+          setScanStatusStep(`✓ ${customResult.topIngredient.name} (${customResult.confidence}%)`);
+          await yieldPaint();
 
           const local = findMatchingMalaysianIngredient(
             customResult.topIngredient.name,
@@ -762,27 +774,28 @@ export default function OfficialV3Client() {
           return;
         }
 
-        // Tier 1 declined -> record exact reason in live trace
+        // Tier 1 declined -> record concise reason in live A1 dock
         const tier1Reason = customResult.isOther
-          ? `Other (${customResult.confidence}%) → Next`
+          ? `Other ${customResult.confidence}%`
           : customResult.otherConfidence >= 20
-            ? `OOD ${customResult.otherConfidence}% → Next`
-            : `${customResult.topIngredient.name} (${customResult.confidence}%) → Next`;
+            ? `OOD ${customResult.otherConfidence}%`
+            : `Low ${customResult.confidence}%`;
         updateTrace("custom", "escalated", tier1Reason);
       } else {
-        updateTrace("custom", "skipped", "Model warming up");
+        updateTrace("custom", "skipped", "Warming");
       }
     } catch (err) {
       console.warn("Tier 1 CincAI Custom CNN error, escalating to Tier 2:", err);
-      updateTrace("custom", "escalated", "Skipped → Next");
+      updateTrace("custom", "escalated", "Skipped");
     }
 
     // TIER 2: MobileNet-1K Edge Fallback (Western Produce not in the 15 custom classes)
     let cnnResult = null;
     try {
-      setScanProgress(52);
-      setScanStatusStep("Tier 2: Checking MobileNet-1K Edge...");
-      updateTrace("mobilenet", "running", "Scanning ImageNet-1K...");
+      setScanProgress(54);
+      setScanStatusStep("T2 · Checking MobileNet-1K Edge...");
+      updateTrace("mobilenet", "running", "Checking...");
+      await yieldPaint();
 
       if (modelV4Ref.current) {
         cnnResult = await runMobileNetV4Classification(modelV4Ref.current, sourceCanvas);
@@ -809,11 +822,12 @@ export default function OfficialV3Client() {
       updateTrace(
         "mobilenet",
         "success",
-        `${cnnResult.topIngredient.name} (${cnnResult.confidence}%)`
+        `${cnnResult.topIngredient.name} ${cnnResult.confidence}%`
       );
-      updateTrace("gemini", "skipped", "Bypassed (Tier 2 hit)");
-      setScanProgress(85);
-      setScanStatusStep("Matching Malaysian Culinary DB...");
+      updateTrace("gemini", "skipped", "0 API");
+      setScanProgress(88);
+      setScanStatusStep(`✓ ${cnnResult.topIngredient.name} (${cnnResult.confidence}%)`);
+      await yieldPaint();
 
       const local = findMatchingMalaysianIngredient(
         cnnResult.topIngredient.name,
@@ -843,7 +857,7 @@ export default function OfficialV3Client() {
         setIsScanning(false);
         setShowPopOutCard(true);
         showToast(`Edge AI Match: ${resolvedName} (${cnnResult.confidence}%)`);
-      }, 700);
+      }, 650);
       return;
     }
 
@@ -851,11 +865,12 @@ export default function OfficialV3Client() {
     updateTrace(
       "mobilenet",
       "escalated",
-      cnnResult ? `${cnnResult.topIngredient.name} (${topConfidence}%) → Next` : "Low conf → Next"
+      cnnResult ? `Low ${topConfidence}%` : "No match"
     );
-    setScanProgress(74);
-    setScanStatusStep("Tier 3: Escalating to Gemini Vision AI...");
-    updateTrace("gemini", "running", "Cloud multimodal analysis...");
+    setScanProgress(76);
+    setScanStatusStep("T3 · Escalating to Gemini Vision...");
+    updateTrace("gemini", "running", "Cloud...");
+    await yieldPaint();
 
     try {
       const res = await fetch("/api/classify", {
@@ -1160,9 +1175,15 @@ export default function OfficialV3Client() {
       });
     }
     loadPantry();
-    const scannerNavRect = (
-      document.querySelector('[data-nav-tab="scanner"]') as HTMLElement | null
-    )?.getBoundingClientRect();
+    const shellRect = appShellRef.current?.getBoundingClientRect();
+    const centerSourceRect = shellRect
+      ? new DOMRect(
+          shellRect.left + shellRect.width * 0.2,
+          shellRect.top + shellRect.height * 0.35,
+          shellRect.width * 0.6,
+          120
+        )
+      : undefined;
 
     launchToNavTab({
       targetTab: "pantry",
@@ -1175,9 +1196,10 @@ export default function OfficialV3Client() {
         emoji: it.emoji,
         imageUrl: it.imageUrl,
         tone: "emerald" as const,
-        sourceRect: scannerNavRect,
+        sourceRect: centerSourceRect,
       })),
       onDockImpact: () => {
+        setActiveTab("pantry");
         showToast(`Added ${approved.length} verified item${approved.length > 1 ? "s" : ""} to Pantry!`);
       },
     });
@@ -2111,9 +2133,104 @@ export default function OfficialV3Client() {
                   </button>
                 </div>
               ) : (
-                <div className={viewMode === "grid" ? "pantry-grid-mode gap-2.5 pb-20" : "flex flex-col gap-3 pb-20"}>
+                <div className={viewMode === "grid" ? "pantry-grid-mode gap-2.5 pb-20" : "flex flex-col gap-2 pb-20"}>
                   {displayedCards.map((card) => {
                     const catVisual = getPantryCategoryVisual(card.category);
+                    if (viewMode === "list") {
+                      return (
+                        <article
+                          key={card.id}
+                          data-testid="pantry-list-row"
+                          className="neo-pantry-card w-full rounded-2xl px-2.5 py-2 flex items-center gap-2.5"
+                        >
+                          {/* Compact 44px Thumbnail */}
+                          <div
+                            onClick={() => setSelectedItemForDetail(card)}
+                            className="w-11 h-11 rounded-xl neo-sunken p-0.5 shrink-0 overflow-hidden relative cursor-pointer active:scale-95 transition-all bg-[var(--zw-sunken)]"
+                            title="View item details"
+                          >
+                            {card.imageUrl ? (
+                              // eslint-disable-next-line @next/next/no-img-element
+                              <img
+                                src={card.imageUrl}
+                                alt={card.name}
+                                className="w-full h-full object-cover rounded-[10px]"
+                              />
+                            ) : (
+                              <div className="w-full h-full flex items-center justify-center text-xl">
+                                {card.emoji}
+                              </div>
+                            )}
+                          </div>
+
+                          {/* Title + Malay + Category */}
+                          <div
+                            onClick={() => setSelectedItemForDetail(card)}
+                            className="flex flex-col min-w-0 flex-1 cursor-pointer"
+                          >
+                            <h4 className="text-xs font-extrabold text-foreground truncate leading-tight">
+                              {card.name}
+                            </h4>
+                            <div className="flex items-center gap-1.5 mt-0.5 min-w-0">
+                              <span
+                                className="px-1.5 py-[1px] rounded-full text-[8px] font-extrabold uppercase tracking-wide shrink-0 border"
+                                style={{
+                                  backgroundColor: catVisual.pillBg,
+                                  color: catVisual.pillText,
+                                  borderColor: catVisual.pillBorder,
+                                }}
+                              >
+                                {catVisual.label}
+                              </span>
+                              {card.nameMalay &&
+                                card.nameMalay.toLowerCase() !== card.name.toLowerCase() && (
+                                  <span className="text-[10px] text-muted font-medium truncate">
+                                    {card.nameMalay}
+                                  </span>
+                                )}
+                            </div>
+                          </div>
+
+                          {/* Compact Inline Stepper + Unit Pill + Delete */}
+                          <div className="flex items-center gap-1 shrink-0">
+                            <button
+                              onClick={() => adjustCardQty(card.id, -1)}
+                              className="w-6 h-6 rounded-full neo-raised-sm flex items-center justify-center text-rose-600 active:scale-90 cursor-pointer"
+                              type="button"
+                              title="Decrease"
+                            >
+                              <span className="material-symbols-outlined text-[13px] font-black">remove</span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setActiveUnitCardId(card.id)}
+                              className="h-6 px-2 rounded-full neo-sunken inline-flex items-center gap-0.5 text-[10.5px] font-extrabold text-[#004730] cursor-pointer active:scale-95"
+                              title="Tap to change unit"
+                            >
+                              <span>{card.quantity}</span>
+                              <span className="opacity-80 max-w-[44px] truncate">{card.unit}</span>
+                              <span className="material-symbols-outlined text-[11px] opacity-60">expand_more</span>
+                            </button>
+                            <button
+                              onClick={() => adjustCardQty(card.id, 1)}
+                              className="w-6 h-6 rounded-full bg-[#004730] text-white flex items-center justify-center active:scale-90 shadow-xs cursor-pointer"
+                              type="button"
+                              title="Increase"
+                            >
+                              <span className="material-symbols-outlined text-[13px] font-bold">add</span>
+                            </button>
+                            <button
+                              onClick={() => setCardToDelete(card)}
+                              className="w-6 h-6 rounded-full text-muted hover:text-rose-600 flex items-center justify-center active:scale-90 cursor-pointer ml-0.5"
+                              title="Delete"
+                              type="button"
+                            >
+                              <span className="material-symbols-outlined text-[14px]">delete_outline</span>
+                            </button>
+                          </div>
+                        </article>
+                      );
+                    }
                     return (
                     <article
                       key={card.id}
@@ -2400,21 +2517,91 @@ export default function OfficialV3Client() {
                     <div className="absolute inset-0 bg-black/10 pointer-events-none"></div>
 
                     {/* Viewfinder Reticle with Pulsing Scanning Beam */}
-                    <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-                      <div className="relative w-48 h-48 sm:w-56 sm:h-56 rounded-2xl border border-[#006948]/40 animate-reticle">
-                        <span className="absolute -top-1 -left-1 w-6 h-6 border-t-2 border-l-2 border-[#006948] rounded-tl-lg"></span>
-                        <span className="absolute -top-1 -right-1 w-6 h-6 border-t-2 border-r-2 border-[#006948] rounded-tr-lg"></span>
-                        <span className="absolute -bottom-1 -left-1 w-6 h-6 border-b-2 border-l-2 border-[#006948] rounded-bl-lg"></span>
-                        <span className="absolute -bottom-1 -right-1 w-6 h-6 border-b-2 border-r-2 border-[#006948] rounded-br-lg"></span>
-                        <div className="absolute inset-x-3 top-1/2 -translate-y-1/2 h-[2px] bg-gradient-to-r from-transparent via-[#006948] to-transparent opacity-80 animate-pulse"></div>
-                        <div className="absolute inset-0 flex items-center justify-center">
-                          <div className="w-2 h-2 rounded-full bg-[#006948] ring-4 ring-[#006948]/20"></div>
-                        </div>
-                        <div className="absolute -bottom-7 left-1/2 -translate-x-1/2 whitespace-nowrap px-2.5 py-0.5 rounded-full bg-slate-900/80 text-white text-[10px] font-bold">
-                          {isScanning ? "Processing static frame..." : isCameraActive ? "Point camera at ingredient" : "Waiting for camera..."}
+                    {!isScanning && (
+                      <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+                        <div className="relative w-48 h-48 sm:w-56 sm:h-56 rounded-2xl border border-[#006948]/40 animate-reticle">
+                          <span className="absolute -top-1 -left-1 w-6 h-6 border-t-2 border-l-2 border-[#006948] rounded-tl-lg"></span>
+                          <span className="absolute -top-1 -right-1 w-6 h-6 border-t-2 border-r-2 border-[#006948] rounded-tr-lg"></span>
+                          <span className="absolute -bottom-1 -left-1 w-6 h-6 border-b-2 border-l-2 border-[#006948] rounded-bl-lg"></span>
+                          <span className="absolute -bottom-1 -right-1 w-6 h-6 border-b-2 border-r-2 border-[#006948] rounded-br-lg"></span>
+                          <div className="absolute inset-x-3 top-1/2 -translate-y-1/2 h-[2px] bg-gradient-to-r from-transparent via-[#006948] to-transparent opacity-80 animate-pulse"></div>
+                          <div className="absolute inset-0 flex items-center justify-center">
+                            <div className="w-2 h-2 rounded-full bg-[#006948] ring-4 ring-[#006948]/20"></div>
+                          </div>
+                          <div className="absolute -bottom-7 left-1/2 -translate-x-1/2 whitespace-nowrap px-2.5 py-0.5 rounded-full bg-slate-900/80 text-white text-[10px] font-bold">
+                            {isCameraActive ? "Point camera at ingredient" : "Waiting for camera..."}
+                          </div>
                         </div>
                       </div>
-                    </div>
+                    )}
+
+                    {/* Option A1: Instant Bottom Glass Dock HUD (Appears immediately on snap) */}
+                    {isScanning && (
+                      <>
+                        {/* Subtle horizontal scan laser */}
+                        <div className="absolute inset-x-3 top-1/3 h-[2px] bg-gradient-to-r from-transparent via-emerald-400 to-transparent shadow-[0_0_12px_#34d399] animate-pulse pointer-events-none" />
+                        <div
+                          data-testid="scan-thinking-panel"
+                          className="absolute inset-x-2 bottom-2 rounded-xl bg-slate-950/78 backdrop-blur-md border border-white/15 p-2 text-white shadow-2xl space-y-1.5 animate-pop-up"
+                          style={{
+                            backgroundImage:
+                              "linear-gradient(rgba(16, 185, 129, 0.06) 1px, transparent 1px), linear-gradient(90deg, rgba(16, 185, 129, 0.06) 1px, transparent 1px)",
+                            backgroundSize: "16px 16px",
+                          }}
+                        >
+                          <div className="flex items-center justify-between gap-2 px-0.5">
+                            <div className="flex items-center gap-1.5 min-w-0">
+                              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping shrink-0" />
+                              <span className="text-[10.5px] font-bold truncate text-white/95">
+                                {scanStatusStep || "Analyzing frame..."}
+                              </span>
+                            </div>
+                            <span className="font-mono text-[10px] font-black text-emerald-300 shrink-0">
+                              {scanProgress}%
+                            </span>
+                          </div>
+
+                          {scanTrace.length > 0 && (
+                            <div className="grid grid-cols-3 gap-1">
+                              {scanTrace.map((step) => {
+                                const chipCls =
+                                  step.status === "success"
+                                    ? "bg-emerald-500/30 border-emerald-400 text-emerald-200"
+                                    : step.status === "running"
+                                      ? "bg-emerald-500/20 border-emerald-400 text-emerald-200 animate-pulse"
+                                      : step.status === "escalated"
+                                        ? "bg-amber-500/25 border-amber-400 text-amber-200"
+                                        : step.status === "failed"
+                                          ? "bg-rose-500/25 border-rose-400 text-rose-200"
+                                          : step.status === "skipped"
+                                            ? "bg-white/5 border-white/10 text-white/35"
+                                            : "bg-white/5 border-white/10 text-white/50";
+                                return (
+                                  <div
+                                    key={step.id}
+                                    className={`rounded-lg border px-1.5 py-1 text-center transition-all ${chipCls}`}
+                                  >
+                                    <div className="font-mono text-[8.5px] opacity-75 leading-none truncate">
+                                      {step.label}
+                                    </div>
+                                    <div className="text-[9.5px] font-bold truncate mt-0.5 leading-tight">
+                                      {step.detail}
+                                    </div>
+                                  </div>
+                                );
+                              })}
+                            </div>
+                          )}
+
+                          <div className="w-full h-1 rounded-full bg-white/15 overflow-hidden">
+                            <div
+                              className="h-full rounded-full bg-emerald-400 transition-all duration-300 ease-out"
+                              style={{ width: `${scanProgress}%` }}
+                            />
+                          </div>
+                        </div>
+                      </>
+                    )}
                   </div>
 
                   <div className="flex items-center justify-center gap-2 pt-2 pb-1 text-center">
@@ -2423,116 +2610,51 @@ export default function OfficialV3Client() {
                   </div>
                 </div>
 
-                {/* Live 3-Tier AI Thinking Progress & Trace Panel (Appears when scanning starts) */}
-                {isScanning && (
-                  <div
-                    data-testid="scan-thinking-panel"
-                    className="w-full neo-sunken rounded-2xl p-3 flex flex-col gap-2 animate-pop-up border border-[#004730]/15"
-                  >
-                    <div className="flex items-center justify-between text-[11px] font-extrabold text-foreground">
-                      <div className="flex items-center gap-1.5 text-[#004730] min-w-0">
-                        <span className="material-symbols-outlined text-sm animate-spin shrink-0">sync</span>
-                        <span className="truncate">{scanStatusStep || "Analyzing ingredient..."}</span>
-                      </div>
-                      <span className="font-mono text-[10px] text-[#004730] font-black shrink-0 ml-2">
-                        {scanProgress}%
-                      </span>
-                    </div>
-                    <div className="w-full h-2 rounded-full neo-sunken overflow-hidden bg-black/10">
-                      <div
-                        className="h-full rounded-full transition-all duration-300 ease-out"
-                        style={{
-                          width: `${scanProgress}%`,
-                          background: "linear-gradient(90deg, #004730 0%, #00855D 60%, #10b981 100%)",
-                        }}
-                      ></div>
-                    </div>
-
-                    {scanTrace.length > 0 && (
-                      <div className="flex flex-col gap-1 pt-1 border-t border-black/5">
-                        {scanTrace.map((step, idx) => {
-                          const statusColor =
-                            step.status === "success"
-                              ? "text-emerald-700"
-                              : step.status === "running"
-                                ? "text-[#004730]"
-                                : step.status === "escalated"
-                                  ? "text-amber-700"
-                                  : step.status === "failed"
-                                    ? "text-rose-600"
-                                    : "text-muted";
-                          const statusIcon =
-                            step.status === "success"
-                              ? "check_circle"
-                              : step.status === "running"
-                                ? "progress_activity"
-                                : step.status === "escalated"
-                                  ? "trending_flat"
-                                  : step.status === "failed"
-                                    ? "cancel"
-                                    : "radio_button_unchecked";
-
-                          return (
-                            <div
-                              key={step.id}
-                              className="flex items-center justify-between gap-2 text-[10px] leading-tight"
-                            >
-                              <div className={`flex items-center gap-1.5 font-bold min-w-0 ${statusColor}`}>
-                                <span
-                                  className={`material-symbols-outlined text-[13px] shrink-0 ${
-                                    step.status === "running" ? "animate-spin" : ""
-                                  }`}
-                                >
-                                  {statusIcon}
-                                </span>
-                                <span className="truncate">
-                                  T{idx + 1} · {step.label}
-                                </span>
-                              </div>
-                              <span className={`font-mono text-[9.5px] font-bold truncate max-w-[52%] text-right ${statusColor}`}>
-                                {step.detail}
-                              </span>
-                            </div>
-                          );
-                        })}
-                      </div>
-                    )}
-                  </div>
-                )}
-
-                {/* Batch Scan Active Queue Strip (shown when Batch Mode is toggled or items queued) */}
+                {/* Batch Scan Active Queue Strip (Clear Done -> Review & Add CTA) */}
                 {(isBatchMode || batchItems.length > 0) && (
-                  <div className="w-full neo-sunken rounded-2xl p-2.5 flex flex-col gap-2 animate-pop-up">
+                  <div
+                    data-testid="batch-queue-strip"
+                    className="w-full neo-sunken rounded-2xl p-2.5 flex flex-col gap-2 animate-pop-up border border-[#004730]/15"
+                  >
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-[10.5px] font-extrabold text-[#004730] flex items-center gap-1.5">
-                        <span className="material-symbols-outlined text-sm">burst_mode</span>
-                        <span>
-                          Batch Queue ({batchItems.length} snapped)
+                      <div className="flex items-center gap-1.5 min-w-0">
+                        <span className="w-2 h-2 rounded-full bg-[#006948] animate-pulse shrink-0" />
+                        <span className="text-[11px] font-extrabold text-[#004730] truncate">
+                          Batch Mode · {batchItems.length} snapped
                         </span>
-                      </span>
-                      <div className="flex items-center gap-1.5">
-                        {batchItems.length > 0 && (
+                      </div>
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        {batchItems.length > 0 ? (
                           <button
+                            data-testid="batch-done-verify-btn"
                             onClick={openBatchReview}
-                            className="px-2.5 py-1 rounded-lg bg-[#004730] text-white text-[10px] font-extrabold cursor-pointer active:scale-95"
+                            className="px-3 py-1.5 rounded-xl bg-[#004730] text-white text-[10.5px] font-extrabold inline-flex items-center gap-1 shadow-sm cursor-pointer active:scale-95 transition-all"
                             type="button"
                           >
-                            Verify ({batchItems.filter((b) => b.status === "ready" || b.status === "error").length}/{batchItems.length})
+                            <span>
+                              Done · Review ({batchItems.filter((b) => b.status === "ready" || b.status === "error").length}/{batchItems.length})
+                            </span>
+                            <span className="material-symbols-outlined text-xs">arrow_forward</span>
                           </button>
-                        )}
+                        ) : null}
                         <button
-                          onClick={() => setIsBatchMode(false)}
-                          className="px-2 py-1 rounded-lg neo-raised-sm text-[10px] font-bold text-muted cursor-pointer"
+                          onClick={() => {
+                            setIsBatchMode(false);
+                            if (batchItems.length === 0) showToast("Exited Batch Mode");
+                          }}
+                          className="w-7 h-7 rounded-xl neo-raised-sm flex items-center justify-center text-muted hover:text-foreground cursor-pointer"
+                          title="Exit Batch Mode"
+                          aria-label="Exit Batch Mode"
                           type="button"
                         >
-                          Done
+                          <span className="material-symbols-outlined text-sm">close</span>
                         </button>
                       </div>
                     </div>
 
                     {batchItems.length === 0 ? (
-                      <p className="text-[10px] text-muted font-medium">
-                        Tap Shutter or Upload to snap multiple items — they analyze in the background.
+                      <p className="text-[10.5px] text-muted font-medium">
+                        Snap multiple ingredients with the shutter button. When finished, tap <strong className="text-[#004730]">Done · Review</strong> to add them all to your Pantry.
                       </p>
                     ) : (
                       <div className="flex items-center gap-2 overflow-x-auto no-scrollbar py-0.5">
@@ -3431,82 +3553,30 @@ export default function OfficialV3Client() {
           </div>
         )}
 
-        {/* 2. Floating Quantifier Dropdown Sheet for Pantry Cards */}
+        {/* 2. Apple-Style Slide-Up Wheel Quantifier Picker for Pantry Cards */}
         {activeUnitCardId && (
-          <div
-            className="absolute inset-0 z-50 flex items-center justify-center p-5 bg-black/40 backdrop-blur-xs"
-            onClick={() => setActiveUnitCardId(null)}
-          >
-            <div
-              className="w-full max-w-[280px] py-2 bg-[var(--zw-bg)] neo-raised rounded-3xl text-left shadow-2xl flex flex-col gap-0.5 max-h-[70vh] overflow-y-auto p-2"
-              onClick={(e) => e.stopPropagation()}
-            >
-              <div className="px-3 py-1.5 border-b border-black/5 flex items-center justify-between mb-1">
-                <span className="text-[11px] font-black uppercase tracking-wider text-[#004730]">
-                  Select Quantifier
-                </span>
-                <button
-                  onClick={() => setActiveUnitCardId(null)}
-                  className="w-6 h-6 rounded-full neo-raised-sm flex items-center justify-center text-muted cursor-pointer"
-                  type="button"
-                >
-                  <span className="material-symbols-outlined text-xs">close</span>
-                </button>
-              </div>
-              {QUANTIFIER_LIST.map((q) => (
-                <button
-                  key={q.unit}
-                  onClick={() => handleSelectUnit(q.unit)}
-                  className="w-full px-3 py-1.5 text-xs font-bold text-slate-800 hover:bg-[#004730] hover:text-white rounded-xl flex items-center justify-between transition-colors cursor-pointer"
-                  type="button"
-                >
-                  <span>{q.unit}</span>
-                  <span className="text-[10px] opacity-60 font-normal">{q.en}</span>
-                </button>
-              ))}
-            </div>
-          </div>
+          <WheelUnitPickerModal
+            title="Select Quantifier"
+            options={QUANTIFIER_LIST}
+            currentUnit={cards.find((c) => c.id === activeUnitCardId)?.unit || "biji"}
+            onSelect={(unit) => handleSelectUnit(unit)}
+            onClose={() => setActiveUnitCardId(null)}
+          />
         )}
 
-        {/* 3. Floating Quantifier Dropdown Sheet for Pop-Out Card */}
+        {/* 3. Apple-Style Slide-Up Wheel Quantifier Picker for Pop-Out Card */}
         {isPopUnitOpen && (
-          <div
-            className="absolute inset-0 z-50 flex items-center justify-center p-5 bg-black/40 backdrop-blur-xs"
-            onClick={() => setIsPopUnitOpen(false)}
-          >
-            <div
-              className="w-full max-w-[280px] py-2 bg-[var(--zw-bg)] neo-raised rounded-3xl text-left shadow-2xl flex flex-col gap-0.5 max-h-[70vh] overflow-y-auto p-2"
-              onClick={(e) => e.stopPropagation()}
-            >
-              <div className="px-3 py-1.5 border-b border-black/5 flex items-center justify-between mb-1">
-                <span className="text-[11px] font-black uppercase tracking-wider text-[#004730]">
-                  Select Quantifier
-                </span>
-                <button
-                  onClick={() => setIsPopUnitOpen(false)}
-                  className="w-6 h-6 rounded-full neo-raised-sm flex items-center justify-center text-muted cursor-pointer"
-                  type="button"
-                >
-                  <span className="material-symbols-outlined text-xs">close</span>
-                </button>
-              </div>
-              {QUANTIFIER_LIST.map((q) => (
-                <button
-                  key={q.unit}
-                  onClick={() => {
-                    setPopUnit(q.unit);
-                    setIsPopUnitOpen(false);
-                    showToast(`Quantifier changed to '${q.unit}'`);
-                  }}
-                  className="w-full px-3 py-1.5 text-xs font-bold text-slate-800 hover:bg-[#004730] hover:text-white rounded-xl flex items-center justify-between transition-colors cursor-pointer"
-                  type="button"
-                >
-                  <span>{q.unit}</span>
-                  <span className="text-[10px] opacity-60 font-normal">{q.en}</span>
-                </button>
-              ))}
-            </div>
-          </div>
+          <WheelUnitPickerModal
+            title="Select Quantifier"
+            options={QUANTIFIER_LIST}
+            currentUnit={popUnit}
+            onSelect={(unit) => {
+              setPopUnit(unit);
+              setIsPopUnitOpen(false);
+              showToast(`Quantifier changed to '${unit}'`);
+            }}
+            onClose={() => setIsPopUnitOpen(false)}
+          />
         )}
 
         {/* 4. Neumorphic Delete Confirmation Modal */}
@@ -3615,6 +3685,11 @@ export default function OfficialV3Client() {
           <BarcodeScannerModal
             onClose={() => setIsBarcodeModalOpen(false)}
             onProductFound={handleBarcodeProductFound}
+            onFallbackToPhotoScan={() => {
+              setIsBarcodeModalOpen(false);
+              setActiveTab("scanner");
+              showToast("Switched to AI Photo Scanner — snap a picture of the product!");
+            }}
           />
         )}
 

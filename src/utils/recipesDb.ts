@@ -5,6 +5,10 @@ import {
   preparePantryEntries,
   RecipeMatchAnalysis,
 } from "@/utils/ingredientMatcher";
+import {
+  evaluateFuzzyReadiness,
+  FuzzyReadinessResult,
+} from "@/utils/fuzzyReadiness";
 
 export const CANONICAL_APPLIANCE_KEYS = [
   "stove",
@@ -49,6 +53,7 @@ export interface RecipeItem {
 export interface MatchedRecipeResult extends RecipeItem {
   analysis: RecipeMatchAnalysis;
   appliancesReady: boolean;
+  fuzzyReadiness: FuzzyReadinessResult;
 }
 
 export interface StepTimerOption {
@@ -163,10 +168,16 @@ export function buildGeneratedRecipeSnapshot(
   for (const recipe of RECIPES_DB) {
     const analysis = analyzeRecipeIngredients(recipe.ingredients, pantryItems, preparedEntries);
     const appliancesReady = isApplianceCompatible(recipe, appliancesState);
+    const fuzzyReadiness = evaluateFuzzyReadiness(
+      analysis.matchPercentage,
+      recipe.prepTime,
+      appliancesReady
+    );
     const enriched: MatchedRecipeResult = {
       ...recipe,
       analysis,
       appliancesReady,
+      fuzzyReadiness,
     };
     allExploreScored.push(enriched);
 
@@ -182,6 +193,9 @@ export function buildGeneratedRecipeSnapshot(
   }
 
   allExploreScored.sort((a, b) => {
+    if (b.fuzzyReadiness.score !== a.fuzzyReadiness.score) {
+      return b.fuzzyReadiness.score - a.fuzzyReadiness.score;
+    }
     if (b.analysis.matchPercentage !== a.analysis.matchPercentage) {
       return b.analysis.matchPercentage - a.analysis.matchPercentage;
     }
@@ -189,6 +203,9 @@ export function buildGeneratedRecipeSnapshot(
   });
 
   kitchenMatched.sort((a, b) => {
+    if (b.fuzzyReadiness.score !== a.fuzzyReadiness.score) {
+      return b.fuzzyReadiness.score - a.fuzzyReadiness.score;
+    }
     if (b.analysis.matchPercentage !== a.analysis.matchPercentage) {
       return b.analysis.matchPercentage - a.analysis.matchPercentage;
     }
@@ -219,14 +236,21 @@ export function getFilteredRecipes(
   });
 
   const enriched: MatchedRecipeResult[] = filtered
-    .map((recipe) => ({
-      ...recipe,
-      analysis: analyzeRecipeIngredients(recipe.ingredients, pantryItems, preparedEntries),
-      appliancesReady: true,
-    }))
+    .map((recipe) => {
+      const analysis = analyzeRecipeIngredients(recipe.ingredients, pantryItems, preparedEntries);
+      return {
+        ...recipe,
+        analysis,
+        appliancesReady: true,
+        fuzzyReadiness: evaluateFuzzyReadiness(analysis.matchPercentage, recipe.prepTime, true),
+      };
+    })
     .filter((recipe) => recipe.analysis.matchPercentage >= minMatchPercentage);
 
   return enriched.sort((a, b) => {
+    if (b.fuzzyReadiness.score !== a.fuzzyReadiness.score) {
+      return b.fuzzyReadiness.score - a.fuzzyReadiness.score;
+    }
     if (b.analysis.matchPercentage !== a.analysis.matchPercentage) {
       return b.analysis.matchPercentage - a.analysis.matchPercentage;
     }
@@ -242,13 +266,25 @@ export function getAllRecipesWithPantryMatch(
   appliancesState: Record<string, boolean>
 ): MatchedRecipeResult[] {
   const preparedEntries = preparePantryEntries(pantryItems);
-  const enriched: MatchedRecipeResult[] = RECIPES_DB.map((recipe) => ({
-    ...recipe,
-    analysis: analyzeRecipeIngredients(recipe.ingredients, pantryItems, preparedEntries),
-    appliancesReady: isApplianceCompatible(recipe, appliancesState),
-  }));
+  const enriched: MatchedRecipeResult[] = RECIPES_DB.map((recipe) => {
+    const analysis = analyzeRecipeIngredients(recipe.ingredients, pantryItems, preparedEntries);
+    const appliancesReady = isApplianceCompatible(recipe, appliancesState);
+    return {
+      ...recipe,
+      analysis,
+      appliancesReady,
+      fuzzyReadiness: evaluateFuzzyReadiness(
+        analysis.matchPercentage,
+        recipe.prepTime,
+        appliancesReady
+      ),
+    };
+  });
 
   return enriched.sort((a, b) => {
+    if (b.fuzzyReadiness.score !== a.fuzzyReadiness.score) {
+      return b.fuzzyReadiness.score - a.fuzzyReadiness.score;
+    }
     if (b.analysis.matchPercentage !== a.analysis.matchPercentage) {
       return b.analysis.matchPercentage - a.analysis.matchPercentage;
     }

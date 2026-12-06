@@ -312,14 +312,14 @@ export default function ManualPantryModal({
                         onClick={() => toggleItem(item.id)}
                         className={`relative rounded-2xl p-2 flex flex-col items-center justify-between gap-1.5 min-h-[82px] transition-all cursor-pointer active:scale-95 ${
                           isSelected
-                            ? "neo-raised ring-2 ring-[#006948] bg-emerald-500/5"
+                            ? "bg-[#004730] text-white shadow-md ring-2 ring-[#004730]"
                             : "neo-raised-sm hover:translate-y-[-1px]"
                         }`}
                         type="button"
                         aria-pressed={isSelected}
                       >
                         {isSelected && (
-                          <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-[#006948] text-white flex items-center justify-center shadow-xs animate-chip-pop">
+                          <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-white text-[#004730] flex items-center justify-center shadow-xs animate-chip-pop">
                             <span
                               className="material-symbols-outlined font-black"
                               style={{ fontSize: "11px", lineHeight: 1 }}
@@ -328,10 +328,18 @@ export default function ManualPantryModal({
                             </span>
                           </span>
                         )}
-                        <div className="w-10 h-10 rounded-xl neo-sunken flex items-center justify-center text-2xl shrink-0">
+                        <div
+                          className={`w-10 h-10 rounded-xl flex items-center justify-center text-2xl shrink-0 ${
+                            isSelected ? "bg-white/15" : "neo-sunken"
+                          }`}
+                        >
                           {item.emoji}
                         </div>
-                        <span className="text-[10px] font-bold text-foreground leading-[1.15] text-center line-clamp-2">
+                        <span
+                          className={`text-[10px] font-bold leading-[1.15] text-center line-clamp-2 ${
+                            isSelected ? "text-white" : "text-foreground"
+                          }`}
+                        >
                           {item.name}
                         </span>
                       </button>
