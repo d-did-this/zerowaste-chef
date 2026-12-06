@@ -334,8 +334,8 @@ export default function BarcodeScannerModal({
           </button>
         </form>
 
-        {/* Upload Barcode Image + Quick Sample Chips */}
-        <div className="flex items-center justify-between gap-2 flex-wrap">
+        {/* Upload Barcode Image */}
+        <div className="flex items-center justify-center">
           <input
             ref={uploadInputRef}
             type="file"
@@ -345,29 +345,12 @@ export default function BarcodeScannerModal({
           />
           <button
             onClick={() => uploadInputRef.current?.click()}
-            className="px-3 py-1.5 rounded-xl neo-raised-sm text-[10.5px] font-extrabold text-[#004730] inline-flex items-center gap-1.5 cursor-pointer active:scale-95"
+            className="w-full py-2 px-3 rounded-xl neo-raised-sm text-[11px] font-extrabold text-[#004730] inline-flex items-center justify-center gap-1.5 cursor-pointer active:scale-95"
             type="button"
           >
             <span className="material-symbols-outlined text-sm">add_photo_alternate</span>
             <span>Upload Barcode Image</span>
           </button>
-
-          <div className="flex items-center gap-1.5 flex-wrap">
-            {SAMPLE_BARCODES.map((s) => (
-              <button
-                key={s.code}
-                onClick={() => {
-                  setManualCode(s.code);
-                  void lookupBarcode(s.code);
-                }}
-                className="px-2 py-1 rounded-lg neo-sunken text-[9.5px] font-bold text-[#475569] hover:text-[#004730] cursor-pointer"
-                title={`Try ${s.code}`}
-                type="button"
-              >
-                {s.label}
-              </button>
-            ))}
-          </div>
         </div>
 
         {/* Prominent Not-In-Database Fallback Card */}

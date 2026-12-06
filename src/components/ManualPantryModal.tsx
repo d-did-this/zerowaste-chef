@@ -3,6 +3,7 @@
 import React, { useMemo, useState } from "react";
 import { LocalIngredient, MALAYSIAN_INGREDIENTS_DB } from "@/utils/malaysianIngredients";
 import { PantryItem } from "@/utils/pantryStorage";
+import WheelUnitPickerModal from "@/components/WheelUnitPickerModal";
 
 export type QuickPickCategory = "all" | "fresh" | "meat" | "fridge" | "pantry";
 
@@ -68,7 +69,9 @@ export default function ManualPantryModal({
   const [filterCat, setFilterCat] = useState<QuickPickCategory>("all");
   const [selectedIds, setSelectedIds] = useState<Record<string, boolean>>({});
 
-  // Mode B: Custom Typed Entry
+  // Mode B: Custom Typed Entry (3-Step Wizard)
+  const [customStep, setCustomStep] = useState<1 | 2 | 3>(1);
+  const [isUnitWheelOpen, setIsUnitWheelOpen] = useState(false);
   const [customName, setCustomName] = useState("");
   const [customMalay, setCustomMalay] = useState("");
   const [customCat, setCustomCat] = useState<string>("Produce");
@@ -367,175 +370,293 @@ export default function ManualPantryModal({
             </footer>
           </div>
         ) : (
-          /* Mode B: Type Custom Form (Clean, Centered, Modern Card Layout) */
+          /* Mode B: 3-Step Clean Wizard (1. Name -> 2. Category & Icon -> 3. Quantity & Unit) */
           <form
             key="manual-custom"
             onSubmit={handleSubmitCustom}
-            className={`flex-1 flex flex-col justify-between overflow-y-auto no-scrollbar px-4 pb-3 gap-3 ${
+            className={`relative flex-1 flex flex-col justify-between overflow-y-auto no-scrollbar px-4 pb-3 gap-3 ${
               hasSwitchedMode ? "animate-slide-in-right" : ""
             }`}
           >
-            <div className="w-full max-w-[540px] mx-auto flex flex-col gap-3.5 pt-2">
-              {/* Compact Live Item Preview Header */}
-              <div className="rounded-2xl neo-raised-sm p-3 flex items-center gap-3">
-                <div className="w-12 h-12 rounded-2xl neo-sunken flex items-center justify-center text-2xl shrink-0">
-                  {customEmoji}
-                </div>
-                <div className="flex-1 min-w-0">
-                  <div className="text-sm font-extrabold text-foreground truncate">
-                    {customName.trim() || "New Pantry Ingredient"}
-                  </div>
-                  <div className="text-[11px] font-semibold text-[#006948] truncate">
-                    {customCat} &bull; {customQty} {customUnit}
-                    {customMalay.trim() ? ` · ${customMalay.trim()}` : ""}
-                  </div>
-                </div>
-              </div>
-
-              {/* Name & Malay Name (Side-by-side on Tablet/Desktop) */}
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
-                <div className="flex flex-col gap-1">
-                  <label className="text-[10px] font-extrabold uppercase tracking-wider text-muted px-1">
-                    Ingredient Name *
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    placeholder="e.g. Coconut Milk, Tempeh..."
-                    value={customName}
-                    onChange={(e) => setCustomName(e.target.value)}
-                    className="w-full neo-sunken rounded-2xl px-3.5 py-2.5 text-xs font-bold text-foreground placeholder:text-muted/55 outline-none focus:ring-2 focus:ring-[#004730]/25"
-                    autoFocus
-                  />
-                </div>
-
-                <div className="flex flex-col gap-1">
-                  <label className="text-[10px] font-extrabold uppercase tracking-wider text-muted px-1">
-                    Malay / Local Name (Optional)
-                  </label>
-                  <input
-                    type="text"
-                    placeholder="e.g. Santan Kelapa..."
-                    value={customMalay}
-                    onChange={(e) => setCustomMalay(e.target.value)}
-                    className="w-full neo-sunken rounded-2xl px-3.5 py-2.5 text-xs font-semibold text-foreground placeholder:text-muted/55 outline-none focus:ring-2 focus:ring-[#004730]/25"
-                  />
-                </div>
-              </div>
-
-              {/* Category + Icon Card */}
-              <div className="rounded-2xl neo-sunken p-3 flex flex-col gap-2.5">
-                <div className="flex items-center justify-between">
-                  <span className="text-[10px] font-extrabold uppercase tracking-wider text-muted">
-                    Category &amp; Icon
-                  </span>
-                  <span className="text-[10px] font-bold text-[#006948]">{customCat}</span>
-                </div>
-                <div className="grid grid-cols-3 gap-1.5">
-                  {CUSTOM_CATEGORIES.map((c) => {
-                    const active = customCat === c.key;
-                    return (
+            <div className="w-full max-w-[460px] mx-auto flex flex-col gap-4 pt-2">
+              {/* 3-Step Progress Indicator */}
+              <div className="flex items-center justify-between gap-2 px-1">
+                {(
+                  [
+                    { step: 1, label: "Name" },
+                    { step: 2, label: "Category" },
+                    { step: 3, label: "Quantity" },
+                  ] as const
+                ).map((s, idx) => {
+                  const isActive = customStep === s.step;
+                  const isDone = customStep > s.step;
+                  return (
+                    <React.Fragment key={s.step}>
                       <button
-                        key={c.key}
-                        onClick={() => {
-                          setCustomCat(c.key);
-                          setCustomEmoji(c.emoji);
-                        }}
-                        className={`py-2 px-2 rounded-xl text-[11px] font-extrabold inline-flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
-                          active
-                            ? "bg-[#004730] text-white shadow-sm"
-                            : "neo-raised-sm text-foreground hover:text-[#004730]"
-                        }`}
                         type="button"
+                        onClick={() => {
+                          if (s.step === 1 || customName.trim()) setCustomStep(s.step);
+                        }}
+                        className={`flex items-center gap-1.5 text-[11px] font-extrabold transition-all cursor-pointer ${
+                          isActive
+                            ? "text-[#004730]"
+                            : isDone
+                              ? "text-[#006948]"
+                              : "text-muted/60"
+                        }`}
                       >
-                        <span>{c.emoji}</span>
-                        <span className="truncate">{c.label}</span>
+                        <span
+                          className={`w-6 h-6 rounded-full flex items-center justify-center text-[10px] font-black transition-all ${
+                            isActive
+                              ? "bg-[#004730] text-white shadow-sm"
+                              : isDone
+                                ? "bg-emerald-200 text-[#004730]"
+                                : "neo-sunken text-muted"
+                          }`}
+                        >
+                          {isDone ? "✓" : s.step}
+                        </span>
+                        <span>{s.label}</span>
                       </button>
-                    );
-                  })}
-                </div>
-
-                <div className="flex items-center justify-between gap-1 pt-1 border-t border-black/5 overflow-x-auto no-scrollbar">
-                  {EMOJI_PRESETS.map((em) => (
-                    <button
-                      key={em}
-                      onClick={() => setCustomEmoji(em)}
-                      className={`w-8 h-8 rounded-xl flex items-center justify-center text-base shrink-0 cursor-pointer transition-all ${
-                        customEmoji === em
-                          ? "bg-[#004730] text-white shadow-sm scale-105"
-                          : "neo-raised-sm hover:scale-105"
-                      }`}
-                      type="button"
-                    >
-                      {em}
-                    </button>
-                  ))}
-                </div>
+                      {idx < 2 && (
+                        <div
+                          className={`flex-1 h-[2px] rounded-full transition-colors ${
+                            customStep > s.step ? "bg-[#006948]" : "bg-black/10"
+                          }`}
+                        />
+                      )}
+                    </React.Fragment>
+                  );
+                })}
               </div>
 
-              {/* Quantity & Unit Row */}
-              <div className="grid grid-cols-2 gap-2.5">
-                <div className="flex flex-col gap-1">
-                  <label className="text-[10px] font-extrabold uppercase tracking-wider text-muted px-1">
-                    Quantity
-                  </label>
-                  <div className="neo-sunken rounded-2xl p-1.5 flex items-center justify-between">
-                    <button
-                      onClick={() => setCustomQty((q) => Math.max(1, q - 1))}
-                      className="w-8 h-8 rounded-xl neo-raised-sm text-rose-600 font-black flex items-center justify-center cursor-pointer active:scale-90"
-                      type="button"
-                    >
-                      −
-                    </button>
-                    <span className="text-sm font-black text-[#004730]">{customQty}</span>
-                    <button
-                      onClick={() => setCustomQty((q) => q + 1)}
-                      className="w-8 h-8 rounded-xl bg-[#004730] text-white font-black flex items-center justify-center shadow-xs cursor-pointer active:scale-90"
-                      type="button"
-                    >
-                      +
-                    </button>
+              {/* STEP 1: Name & Local Name */}
+              {customStep === 1 && (
+                <div className="rounded-3xl neo-raised p-4 flex flex-col gap-3.5 animate-step-next">
+                  <div>
+                    <h3 className="text-sm font-extrabold text-foreground">What ingredient is it?</h3>
+                    <p className="text-[11px] text-muted font-medium mt-0.5">
+                      Enter the name and optional Malay/local name.
+                    </p>
+                  </div>
+
+                  <div className="flex flex-col gap-1.5">
+                    <label className="text-[10px] font-extrabold uppercase tracking-wider text-muted px-1">
+                      Ingredient Name *
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      placeholder="e.g. Coconut Milk, Tempeh, Beef..."
+                      value={customName}
+                      onChange={(e) => setCustomName(e.target.value)}
+                      className="w-full neo-sunken rounded-2xl px-3.5 py-3 text-sm font-bold text-foreground placeholder:text-muted/55 outline-none focus:ring-2 focus:ring-[#004730]/25"
+                      autoFocus
+                    />
+                  </div>
+
+                  <div className="flex flex-col gap-1.5">
+                    <label className="text-[10px] font-extrabold uppercase tracking-wider text-muted px-1">
+                      Local / Malay Name (Optional)
+                    </label>
+                    <input
+                      type="text"
+                      placeholder="e.g. Santan Kelapa..."
+                      value={customMalay}
+                      onChange={(e) => setCustomMalay(e.target.value)}
+                      className="w-full neo-sunken rounded-2xl px-3.5 py-2.5 text-xs font-semibold text-foreground placeholder:text-muted/55 outline-none focus:ring-2 focus:ring-[#004730]/25"
+                    />
                   </div>
                 </div>
+              )}
 
-                <div className="flex flex-col gap-1">
-                  <label className="text-[10px] font-extrabold uppercase tracking-wider text-muted px-1">
-                    Unit
-                  </label>
-                  <select
-                    value={customUnit}
-                    onChange={(e) => setCustomUnit(e.target.value)}
-                    className="h-[44px] neo-sunken rounded-2xl px-3 text-xs font-extrabold text-[#004730] outline-none cursor-pointer"
-                  >
-                    {quantifierList.map((u) => (
-                      <option key={u.unit} value={u.unit}>
-                        {u.unit} — {u.en}
-                      </option>
-                    ))}
-                  </select>
+              {/* STEP 2: Category & Icon */}
+              {customStep === 2 && (
+                <div className="rounded-3xl neo-raised p-4 flex flex-col gap-3.5 animate-step-next">
+                  <div className="flex items-center justify-between gap-2">
+                    <div>
+                      <h3 className="text-sm font-extrabold text-foreground">Category &amp; Icon</h3>
+                      <p className="text-[11px] text-muted font-medium mt-0.5">
+                        Organize <strong className="text-[#004730]">{customName}</strong> in your pantry.
+                      </p>
+                    </div>
+                    <span className="w-11 h-11 rounded-2xl neo-sunken flex items-center justify-center text-2xl shrink-0">
+                      {customEmoji}
+                    </span>
+                  </div>
+
+                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                    {CUSTOM_CATEGORIES.map((c) => {
+                      const active = customCat === c.key;
+                      return (
+                        <button
+                          key={c.key}
+                          onClick={() => {
+                            setCustomCat(c.key);
+                            setCustomEmoji(c.emoji);
+                          }}
+                          className={`py-2.5 px-2.5 rounded-2xl text-xs font-extrabold inline-flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
+                            active
+                              ? "bg-[#004730] text-white shadow-sm"
+                              : "neo-raised-sm text-foreground hover:text-[#004730]"
+                          }`}
+                          type="button"
+                        >
+                          <span>{c.emoji}</span>
+                          <span className="truncate">{c.label}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  <div className="flex flex-col gap-1.5 pt-1 border-t border-black/5">
+                    <span className="text-[10px] font-extrabold uppercase tracking-wider text-muted px-1">
+                      Choose Icon
+                    </span>
+                    <div className="grid grid-cols-6 gap-2">
+                      {EMOJI_PRESETS.map((em) => (
+                        <button
+                          key={em}
+                          onClick={() => setCustomEmoji(em)}
+                          className={`h-10 rounded-xl flex items-center justify-center text-lg cursor-pointer transition-all ${
+                            customEmoji === em
+                              ? "bg-[#004730] text-white shadow-sm scale-105"
+                              : "neo-raised-sm hover:scale-105"
+                          }`}
+                          type="button"
+                        >
+                          {em}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
                 </div>
-              </div>
+              )}
 
-              {/* Optional Storage Note */}
-              <input
-                type="text"
-                placeholder="Storage note (optional, e.g. Fridge top shelf)..."
-                value={customNote}
-                onChange={(e) => setCustomNote(e.target.value)}
-                className="w-full neo-sunken rounded-2xl px-3.5 py-2.5 text-xs font-semibold text-foreground placeholder:text-muted/55 outline-none"
+              {/* STEP 3: Quantity, Wheel Unit Picker & Optional Note */}
+              {customStep === 3 && (
+                <div className="rounded-3xl neo-raised p-4 flex flex-col gap-4 animate-step-next">
+                  <div className="flex items-center gap-3 pb-2 border-b border-black/5">
+                    <div className="w-11 h-11 rounded-2xl neo-sunken flex items-center justify-center text-2xl shrink-0">
+                      {customEmoji}
+                    </div>
+                    <div className="min-w-0">
+                      <div className="text-sm font-extrabold text-foreground truncate">
+                        {customName}
+                      </div>
+                      <div className="text-[11px] font-semibold text-[#006948] truncate">
+                        {customCat}
+                        {customMalay.trim() ? ` · ${customMalay.trim()}` : ""}
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Quantity & Apple-Style Wheel Unit Picker Trigger */}
+                  <div className="grid grid-cols-2 gap-3">
+                    <div className="flex flex-col gap-1.5">
+                      <label className="text-[10px] font-extrabold uppercase tracking-wider text-muted px-1">
+                        Quantity
+                      </label>
+                      <div className="neo-sunken rounded-2xl p-1.5 flex items-center justify-between">
+                        <button
+                          onClick={() => setCustomQty((q) => Math.max(1, q - 1))}
+                          className="w-9 h-9 rounded-xl neo-raised-sm text-rose-600 font-black flex items-center justify-center cursor-pointer active:scale-90"
+                          type="button"
+                        >
+                          −
+                        </button>
+                        <span className="text-base font-black text-[#004730]">{customQty}</span>
+                        <button
+                          onClick={() => setCustomQty((q) => q + 1)}
+                          className="w-9 h-9 rounded-xl bg-[#004730] text-white font-black flex items-center justify-center shadow-xs cursor-pointer active:scale-90"
+                          type="button"
+                        >
+                          +
+                        </button>
+                      </div>
+                    </div>
+
+                    <div className="flex flex-col gap-1.5">
+                      <label className="text-[10px] font-extrabold uppercase tracking-wider text-muted px-1">
+                        Unit
+                      </label>
+                      <button
+                        type="button"
+                        onClick={() => setIsUnitWheelOpen(true)}
+                        className="h-[48px] neo-raised-sm rounded-2xl px-3.5 flex items-center justify-between text-xs font-extrabold text-[#004730] active:scale-95 transition-all cursor-pointer"
+                      >
+                        <span className="truncate">{customUnit}</span>
+                        <span className="material-symbols-outlined text-base opacity-75">
+                          unfold_more
+                        </span>
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="flex flex-col gap-1.5">
+                    <label className="text-[10px] font-extrabold uppercase tracking-wider text-muted px-1">
+                      Storage Note (Optional)
+                    </label>
+                    <input
+                      type="text"
+                      placeholder="e.g. Fridge top shelf, opened today..."
+                      value={customNote}
+                      onChange={(e) => setCustomNote(e.target.value)}
+                      className="w-full neo-sunken rounded-2xl px-3.5 py-2.5 text-xs font-semibold text-foreground placeholder:text-muted/55 outline-none"
+                    />
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* Step Navigation Footer */}
+            <div className="w-full max-w-[460px] mx-auto pt-1 flex items-center gap-2.5 shrink-0">
+              {customStep > 1 && (
+                <button
+                  type="button"
+                  onClick={() => setCustomStep((s) => (s === 3 ? 2 : 1))}
+                  className="h-11 px-4 rounded-2xl neo-button text-xs font-extrabold text-[#004730] inline-flex items-center gap-1 cursor-pointer active:scale-95"
+                >
+                  <span className="material-symbols-outlined text-base">arrow_back</span>
+                  <span>Back</span>
+                </button>
+              )}
+
+              {customStep < 3 ? (
+                <button
+                  type="button"
+                  disabled={customStep === 1 && !customName.trim()}
+                  onClick={() => setCustomStep((s) => (s === 1 ? 2 : 3))}
+                  className="flex-1 h-11 rounded-2xl bg-[#004730] text-white text-xs font-extrabold flex items-center justify-center gap-1.5 shadow-md active:scale-[0.99] transition-all cursor-pointer disabled:opacity-45"
+                >
+                  <span>{customStep === 1 ? "Next: Category & Icon" : "Next: Quantity & Unit"}</span>
+                  <span className="material-symbols-outlined text-base">arrow_forward</span>
+                </button>
+              ) : (
+                <button
+                  type="submit"
+                  disabled={!customName.trim()}
+                  className="flex-1 h-11 rounded-2xl bg-[#004730] text-white text-xs font-extrabold flex items-center justify-center gap-2 shadow-md active:scale-[0.99] transition-all cursor-pointer disabled:opacity-45"
+                >
+                  <span className="material-symbols-outlined text-base">add_circle</span>
+                  <span>Add to Pantry</span>
+                </button>
+              )}
+            </div>
+
+            {/* Apple-Style Wheel Picker for Custom Unit */}
+            {isUnitWheelOpen && (
+              <WheelUnitPickerModal
+                title="Select Unit"
+                options={quantifierList}
+                currentUnit={customUnit}
+                onSelect={(u) => {
+                  setCustomUnit(u);
+                  setIsUnitWheelOpen(false);
+                }}
+                onClose={() => setIsUnitWheelOpen(false)}
               />
-            </div>
-
-            <div className="w-full max-w-[540px] mx-auto pt-1 shrink-0">
-              <button
-                type="submit"
-                disabled={!customName.trim()}
-                className="w-full h-11 rounded-2xl bg-[#004730] text-white text-xs font-extrabold flex items-center justify-center gap-2 shadow-md active:scale-[0.99] transition-all cursor-pointer disabled:opacity-45"
-              >
-                <span className="material-symbols-outlined text-base">add_circle</span>
-                <span>Add Custom Item to Pantry</span>
-              </button>
-            </div>
+            )}
           </form>
         )}
       </div>
