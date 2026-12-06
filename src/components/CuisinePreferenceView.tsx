@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useMemo } from "react";
+import { playSfx } from "@/utils/soundEffects";
 
 export interface CuisineOption {
   id: string;
@@ -50,6 +51,7 @@ export default function CuisinePreferenceView({
   const toggleCuisine = (id: string) => {
     if (id === "any") {
       const willSelect = !cuisinesState["any"];
+      playSfx(willSelect ? "toggleOn" : "toggleOff");
       setCuisinesState({
         any: willSelect,
         malay: willSelect,
@@ -60,6 +62,7 @@ export default function CuisinePreferenceView({
       });
     } else {
       const nextSpecific = !cuisinesState[id];
+      playSfx(nextSpecific ? "toggleOn" : "toggleOff");
       const updated = {
         ...cuisinesState,
         [id]: nextSpecific,
@@ -194,6 +197,7 @@ export default function CuisinePreferenceView({
             return (
               <div
                 key={c.id}
+                data-sfx="none"
                 className={`cuisine-card neo-button ${isSelected ? "is-selected" : ""}`}
                 id={`cuisine-card-${c.id}`}
                 onClick={() => toggleCuisine(c.id)}
@@ -217,7 +221,7 @@ export default function CuisinePreferenceView({
 
       {/* 3. Bottom CTA Button ("Choose Appliance Next" thats all) */}
       <footer className="bottom-cta-wrap">
-        <button className="cta-button" data-tour="cuisine-next-cta" onClick={onNext} id="cta-button" type="button">
+        <button className="cta-button" data-tour="cuisine-next-cta" data-sfx="nav" onClick={onNext} id="cta-button" type="button">
           <span>Choose Appliance Next</span>
           <span className="material-symbols-outlined" style={{ fontSize: "18px" }}>arrow_forward</span>
         </button>

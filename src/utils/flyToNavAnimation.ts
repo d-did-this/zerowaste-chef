@@ -1,3 +1,5 @@
+import { playSfx } from "@/utils/soundEffects";
+
 export type NavDockTarget = "pantry" | "grocery";
 
 export interface FlyChipInput {
@@ -192,7 +194,9 @@ export function launchToNavTab({
   const endY = targetRect.top + targetRect.height / 2;
 
   const impactDelay = Math.round(durationMs * 0.88);
+  playSfx("whoosh");
   window.setTimeout(() => {
+    playSfx("dock");
     window.dispatchEvent(
       new CustomEvent<NavDockEventDetail>("zw-nav-dock", {
         detail: { targetTab, badgeText, tone: badgeTone },

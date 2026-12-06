@@ -25,8 +25,14 @@ import {
   GeneratedRecipeSnapshot,
   MatchedRecipeResult,
 } from "@/utils/recipesDb";
-import { addCustomGroceryItem, getGroceryList, GroceryItem } from "@/utils/groceryStorage";
+import {
+  addCustomGroceryItem,
+  getGroceryList,
+  GroceryItem,
+  restoreGroceryListSnapshot,
+} from "@/utils/groceryStorage";
 import { launchToNavTab, NavDockEventDetail, NavDockTarget } from "@/utils/flyToNavAnimation";
+import { playSfx, SfxType, triggerMicroHaptic } from "@/utils/soundEffects";
 import { getSavedTheme, getThemePalette, saveTheme, THEME_OPTIONS, ThemeId } from "@/utils/themeStorage";
 import {
   runCustomCincaiClassification,
@@ -148,7 +154,10 @@ export default function OfficialV3Client() {
     setActiveTab("scanner");
   }, []);
 
+  const [isRecipeInCookMode, setIsRecipeInCookMode] = useState(false);
+
   const handleSelectRecipeFromCook = useCallback((recipe: MatchedRecipeResult) => {
+    setIsRecipeInCookMode(false);
     setSelectedRecipeForDetail(recipe);
   }, []);
 
@@ -156,6 +165,7 @@ export default function OfficialV3Client() {
     (tab: TourTabId, cookMode?: TourCookMode, mealStep?: TourMealStep, keepRecipeOpen?: boolean) => {
       if (!keepRecipeOpen) {
         setSelectedRecipeForDetail(null);
+        setIsRecipeInCookMode(false);
       }
       if (tab === "cook-now") {
         if (mealStep === "cuisines" || mealStep === "appliances") {
@@ -180,6 +190,7 @@ export default function OfficialV3Client() {
   const handlePrepareTourStart = useCallback(() => {
     setShowPopOutCard(false);
     setSelectedRecipeForDetail(null);
+    setIsRecipeInCookMode(false);
     setIsManualModalOpen(false);
     setIsBarcodeModalOpen(false);
     setIsBatchReviewOpen(false);
@@ -194,9 +205,37 @@ export default function OfficialV3Client() {
       buildGeneratedRecipeSnapshot(cuisinesState, appliancesState, getPantryItems(), 75);
     const first = snap.allExploreScored[0];
     if (first) {
+      setIsRecipeInCookMode(false);
       setSelectedRecipeForDetail(first);
     }
   }, [generatedSnapshot, cuisinesState, appliancesState]);
+
+  // Global Tactile SFX & Micro-Haptic Delegation across all enabled interactive controls
+  useEffect(() => {
+    const shell = appShellRef.current;
+    if (!shell) return;
+    const onPointerDown = (e: PointerEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (!target) return;
+      const interactive = target.closest(
+        'button, [role="button"], [role="checkbox"], [data-sfx]'
+      ) as HTMLElement | null;
+      if (!interactive) return;
+      if (
+        (interactive as HTMLButtonElement).disabled ||
+        interactive.getAttribute("aria-disabled") === "true"
+      ) {
+        return;
+      }
+      const sfxAttr = interactive.getAttribute("data-sfx");
+      if (sfxAttr === "none") return;
+      const sfxType = (sfxAttr as SfxType | null) || "tap";
+      playSfx(sfxType);
+      triggerMicroHaptic(6);
+    };
+    shell.addEventListener("pointerdown", onPointerDown, { passive: true });
+    return () => shell.removeEventListener("pointerdown", onPointerDown);
+  }, []);
 
   const handleOnboardingComplete = useCallback(
     (options?: {
@@ -219,6 +258,14 @@ export default function OfficialV3Client() {
           restorePantryItemsSnapshot(cleaned);
           setCards(cleaned);
         }
+        const currentGroceries = getGroceryList();
+        const cleanedGroceries = currentGroceries.filter(
+          (g) => g.recipeName !== "Onboarding Demo"
+        );
+        if (cleanedGroceries.length !== currentGroceries.length) {
+          restoreGroceryListSnapshot(cleanedGroceries);
+          setGroceryItems(cleanedGroceries);
+        }
       }
       if (options?.destinationTab) {
         if (options.destinationTab === "cook-now") {
@@ -236,6 +283,7 @@ export default function OfficialV3Client() {
   );
 
   const handleTriggerDemoBananaScan = useCallback(async () => {
+    playSfx("shutter");
     const bananaSvg = encodeURIComponent(
       `<svg xmlns="http://www.w3.org/2000/svg" width="448" height="448" viewBox="0 0 448 448"><defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#064e3b"/><stop offset="100%" stop-color="#0f172a"/></linearGradient></defs><rect width="448" height="448" fill="url(#bg)"/><circle cx="224" cy="224" r="140" fill="#fef3c7" fill-opacity="0.12"/><text x="224" y="270" font-size="185" text-anchor="middle">🍌</text><text x="224" y="392" font-family="sans-serif" font-size="22" font-weight="bold" fill="#a7f3d0" text-anchor="middle">DEMO SCAN · PISANG</text></svg>`
     );
@@ -533,6 +581,15 @@ export default function OfficialV3Client() {
   const [recheckStage, setRecheckStage] = useState<string>("Encoding frame...");
 
   const [showPopOutCard, setShowPopOutCard] = useState<boolean>(false);
+
+  // Subtle warm chime whenever AI Scan Pop-Out Result appears
+  const prevPopOutRef = useRef(false);
+  useEffect(() => {
+    if (showPopOutCard && !prevPopOutRef.current) {
+      playSfx("success");
+    }
+    prevPopOutRef.current = showPopOutCard;
+  }, [showPopOutCard]);
   const [capturedPhotoUrl, setCapturedPhotoUrl] = useState<string>("");
 
   // Manual Entry, Barcode Scanner & Background Batch Scan states
@@ -600,6 +657,7 @@ export default function OfficialV3Client() {
   };
 
   const handleFinishCooking = (recipe: MatchedRecipeResult) => {
+    playSfx("success");
     const deductedItems: Array<{
       id: string;
       name: string;
@@ -2005,6 +2063,7 @@ export default function OfficialV3Client() {
                 {/* Category Filter Dropdown Trigger */}
                 <div className="relative" onClick={(e) => e.stopPropagation()}>
                   <button
+                    data-sfx="pop"
                     onClick={() => {
                       setIsFilterMenuOpen(!isFilterMenuOpen);
                       setIsSortMenuOpen(false);
@@ -3506,6 +3565,7 @@ export default function OfficialV3Client() {
 
             {/* 1. Scanner Tab */}
             <button
+              data-sfx="nav"
               onClick={() => {
                 setSelectedRecipeForDetail(null);
                 setActiveTab("scanner");
@@ -3531,6 +3591,7 @@ export default function OfficialV3Client() {
             {/* 2. Pantry Tab */}
             <button
               data-nav-tab="pantry"
+              data-sfx="nav"
               onClick={() => {
                 setSelectedRecipeForDetail(null);
                 loadPantry();
@@ -3563,6 +3624,7 @@ export default function OfficialV3Client() {
 
             {/* 3. Cook Now Tab (Direct to Recipes if Generated, else Prompts to Generate) */}
             <button
+              data-sfx="nav"
               onClick={() => {
                 setSelectedRecipeForDetail(null);
                 setActiveTab("cook-now");
@@ -3588,6 +3650,7 @@ export default function OfficialV3Client() {
             {/* 4. Grocery Restock Tab */}
             <button
               data-nav-tab="grocery"
+              data-sfx="nav"
               onClick={() => {
                 setSelectedRecipeForDetail(null);
                 setGroceryItems(getGroceryList());
@@ -3669,7 +3732,11 @@ export default function OfficialV3Client() {
           <RecipeDetailModal
             recipe={selectedRecipeForDetail}
             appliancesState={appliancesState}
-            onClose={() => setSelectedRecipeForDetail(null)}
+            onClose={() => {
+              setSelectedRecipeForDetail(null);
+              setIsRecipeInCookMode(false);
+            }}
+            onSubTabChange={(sub) => setIsRecipeInCookMode(sub === "steps")}
             onFinishCooking={handleFinishCooking}
             onGroceryUpdated={(addedCount, recipeName) => {
               setGroceryItems(getGroceryList());
@@ -3940,6 +4007,7 @@ export default function OfficialV3Client() {
               mealFlowStep,
               cookMode: currentCookMode,
               hasOpenRecipe: Boolean(selectedRecipeForDetail),
+              isRecipeInCookMode,
               groceryCount: groceryItems.length,
               groceryTotalQty: groceryItems.reduce((sum, g) => sum + Number(g.quantity || 0), 0),
               groceryCheckedCount: groceryItems.filter((g) => g.checked).length,

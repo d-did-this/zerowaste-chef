@@ -1,7 +1,8 @@
 "use client";
 
-import React from "react";
+import React, { useState } from "react";
 import { THEME_OPTIONS, ThemeId } from "@/utils/themeStorage";
+import { isSfxEnabled, playSfx, setSfxEnabled } from "@/utils/soundEffects";
 
 interface ThemeSettingsModalProps {
   currentTheme: ThemeId;
@@ -16,6 +17,16 @@ export default function ThemeSettingsModal({
   onReplayOnboarding,
   onClose,
 }: ThemeSettingsModalProps) {
+  const [sfxOn, setSfxOn] = useState<boolean>(() => isSfxEnabled());
+
+  const handleToggleSfx = () => {
+    const next = !sfxOn;
+    setSfxOn(next);
+    setSfxEnabled(next);
+    if (next) {
+      playSfx("toggleOn", true);
+    }
+  };
   return (
     <div
       className="absolute inset-0 z-50 flex items-center justify-center p-4 bg-black/45 backdrop-blur-xs animate-modal-backdrop-in"
@@ -111,6 +122,45 @@ export default function ThemeSettingsModal({
             );
           })}
         </div>
+
+        {/* Mute All Sounds Toggle */}
+        <button
+          data-testid="sfx-toggle-btn"
+          data-sfx="none"
+          onClick={handleToggleSfx}
+          aria-pressed={!sfxOn}
+          className="w-full rounded-2xl p-3 neo-raised-sm flex items-center justify-between gap-3 text-left transition-all cursor-pointer"
+          type="button"
+        >
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div
+              className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 transition-colors ${
+                sfxOn ? "bg-[#004730] text-white" : "neo-sunken text-muted"
+              }`}
+            >
+              <span className="material-symbols-outlined text-lg">
+                {sfxOn ? "volume_up" : "volume_off"}
+              </span>
+            </div>
+            <div className="flex flex-col min-w-0">
+              <span className="text-xs font-extrabold text-foreground leading-tight">
+                {sfxOn ? "Sound Effects: On" : "All Sounds Muted"}
+              </span>
+              <span className="text-[10px] text-muted font-medium leading-snug mt-0.5">
+                {sfxOn
+                  ? "Tap to mute all button, nav & timer sounds"
+                  : "Tap to restore subtle tactile app sounds"}
+              </span>
+            </div>
+          </div>
+          <span
+            className={`w-11 h-6 rounded-full p-0.5 transition-colors flex items-center shrink-0 ${
+              sfxOn ? "bg-[#006948] justify-end" : "bg-slate-300 justify-start"
+            }`}
+          >
+            <span className="w-5 h-5 rounded-full bg-white shadow-sm block" />
+          </span>
+        </button>
 
         {/* Replay Onboarding Guide & Recipe Sources */}
         {onReplayOnboarding && (

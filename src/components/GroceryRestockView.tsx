@@ -16,6 +16,7 @@ import {
   updateGroceryItem,
 } from "@/utils/groceryStorage";
 import { launchToNavTab } from "@/utils/flyToNavAnimation";
+import { playSfx } from "@/utils/soundEffects";
 import { inferGroceryCategoryVisual } from "@/utils/foodSemantics";
 import { getThemePalette, ThemeId } from "@/utils/themeStorage";
 
@@ -176,6 +177,7 @@ export default function GroceryRestockView({
 
     // If unchecking a crossed item, glide it smoothly back up
     if (item.checked) {
+      playSfx("toggleOff");
       snapshotCardPositions();
       setGroceryItems(toggleGroceryItem(item.id));
       return;
@@ -184,6 +186,7 @@ export default function GroceryRestockView({
     // Prevent double-trigger while already playing cross-out sweep
     if (crossingIds[item.id]) return;
 
+    playSfx("toggleOn");
     // Stage 1 (0-720ms): Stay bright in place while checkbox pops & emerald cross line sweeps across title
     setCrossingIds((prev) => ({ ...prev, [item.id]: true }));
 
@@ -830,6 +833,7 @@ export default function GroceryRestockView({
                     }`}
                   >
                     <button
+                      data-sfx="none"
                       data-tour={
                         (orderedItems.find((x) => !x.checked) ?? orderedItems[0])?.id === item.id
                           ? "grocery-first-checkbox"

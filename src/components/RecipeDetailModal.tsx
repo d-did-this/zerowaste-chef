@@ -13,6 +13,7 @@ import {
 import { addMissingToGrocery } from "@/utils/groceryStorage";
 import HalalIcon from "@/components/HalalIcon";
 import { launchToNavTab } from "@/utils/flyToNavAnimation";
+import { isSfxEnabled } from "@/utils/soundEffects";
 
 const STEP_APPLIANCE_ICONS: Record<string, string> = {
   stove: "local_fire_department",
@@ -73,9 +74,11 @@ interface RecipeDetailModalProps {
   onClose: () => void;
   onFinishCooking: (recipe: MatchedRecipeResult) => void;
   onGroceryUpdated: (addedCount: number, recipeName: string) => void;
+  onSubTabChange?: (tab: "ingredients" | "steps") => void;
 }
 
 function playTimerChime() {
+  if (!isSfxEnabled()) return;
   try {
     const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
     if (!AudioCtx) return;
@@ -104,6 +107,7 @@ export default function RecipeDetailModal({
   onClose,
   onFinishCooking,
   onGroceryUpdated,
+  onSubTabChange,
 }: RecipeDetailModalProps) {
   const [activeSubTab, setActiveSubTab] = useState<"ingredients" | "steps">("ingredients");
   const [hasSwitchedSubTab, setHasSwitchedSubTab] = useState<boolean>(false);
@@ -114,6 +118,7 @@ export default function RecipeDetailModal({
     if (tab === activeSubTab) return;
     setHasSwitchedSubTab(true);
     setActiveSubTab(tab);
+    onSubTabChange?.(tab);
   };
   const [stepDirection, setStepDirection] = useState<"next" | "prev">("next");
   const [isClosing, setIsClosing] = useState<boolean>(false);
@@ -828,6 +833,7 @@ export default function RecipeDetailModal({
               </button>
 
               <button
+                data-tour="recipe-start-cooking"
                 onClick={() => switchSubTab("steps")}
                 className="h-11 rounded-2xl bg-[#006948] text-white text-xs font-extrabold flex items-center justify-center gap-1.5 shadow-md active:scale-95 transition-all cursor-pointer border-none"
                 type="button"

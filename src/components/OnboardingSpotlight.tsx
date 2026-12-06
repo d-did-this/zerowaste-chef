@@ -2,6 +2,7 @@
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { getThemePalette, THEME_OPTIONS, ThemeId } from "@/utils/themeStorage";
+import { playSfx } from "@/utils/soundEffects";
 
 export type OnboardingFlowId = "full-tour" | "dont-know" | "know-craving";
 export type TourTabId = "scanner" | "pantry" | "cook-now" | "grocery";
@@ -16,6 +17,7 @@ export interface OnboardingLiveState {
   mealFlowStep: TourMealStep;
   cookMode: TourCookMode;
   hasOpenRecipe: boolean;
+  isRecipeInCookMode: boolean;
   groceryCount: number;
   groceryTotalQty: number;
   groceryCheckedCount: number;
@@ -36,6 +38,8 @@ interface MicroStep {
   fallbackTargetId?: string;
   waitForClick?: boolean;
   allowAllClicks?: boolean;
+  allowTinker?: boolean;
+  allowTinkerDropdown?: boolean;
   keepRecipeOpen?: boolean;
   scrollBlock?: ScrollLogicalPosition;
   title: string;
@@ -111,16 +115,19 @@ const ALL_STEPS: MicroStep[] = [
     tag: "Pantry · Live Stock",
     tab: "pantry",
     targetId: "pantry-first-card",
+    allowTinker: true,
     title: "Your Scanned Banana Is Live!",
-    text: "Tap the photo for storage & culinary notes, use − / + to adjust stock, or tap the unit pill to spin our Apple-style wheel picker.",
+    text: "Try tapping − / + or the unit pill to spin our Apple-style wheel picker! Tap the photo anytime for storage notes, then hit Next.",
   },
   {
     id: "s7-pantry-controls",
     tag: "Pantry · Organize",
     tab: "pantry",
     targetId: "pantry-controls",
-    title: "Filter by Category, Sort & View",
-    text: "Tap 'All' to filter Produce/Proteins/Seasoning, '⇅' to sort by Newest, A–Z or Quantity, and toggle Grid or compact List View.",
+    allowTinker: true,
+    allowTinkerDropdown: true,
+    title: "Tinker With Filter, Sort & View!",
+    text: "Feel free to try 'All' (filter Produce/Proteins/Seasoning), '⇅' (sort Newest, A–Z, Qty), or Grid/List View right now — then tap Next!",
   },
   {
     id: "s8-generate-btn",
@@ -183,8 +190,9 @@ const ALL_STEPS: MicroStep[] = [
     cookMode: "meals-to-ingredients",
     mealStep: "recipes",
     targetId: "cook-explore-search",
+    allowTinker: true,
     title: "Search Any Dish or Ingredient 🔍",
-    text: "Type 'Rendang', 'Laksa', 'Ayam', or any ingredient you crave to jump straight to authentic recipes and see what you're missing.",
+    text: "Try typing 'Rendang', 'Laksa', or 'Ayam' right now to see live results — then clear or tap Next when ready!",
     funFact: "✨ Fun fact: 0% AI-generated — every dish comes from real Malaysian cooks!",
   },
   {
@@ -194,8 +202,10 @@ const ALL_STEPS: MicroStep[] = [
     cookMode: "meals-to-ingredients",
     mealStep: "recipes",
     targetId: "cook-sort-filter",
-    title: "Sort by Speed, Simplicity or Tools",
-    text: "Tap Time for fastest dishes first (e.g. 10-min stir-fries), Ingr. for fewest ingredients, Tools for less washing up, or Filter by cuisine!",
+    allowTinker: true,
+    allowTinkerDropdown: true,
+    title: "Tinker With Sort & Cuisine Filter!",
+    text: "Try tapping Time (fastest first), Ingr. (fewest items), Tools (less washing up), or open the Filter dropdown to browse cuisines — then tap Next!",
   },
   {
     id: "s13-stat-grid",
@@ -223,14 +233,38 @@ const ALL_STEPS: MicroStep[] = [
   },
   {
     id: "s15-shop-missing",
-    tag: "Cook · Zero-Waste Loop",
+    tag: "Your Turn! 🛒",
     tab: "cook-now",
     cookMode: "meals-to-ingredients",
     mealStep: "recipes",
     targetId: "recipe-shop-missing",
+    waitForClick: true,
     keepRecipeOpen: true,
-    title: "Shop Missing or Start Cooking",
-    text: "Missing items? Tap Shop Missing to export only what you lack to Grocery. Ready now? Tap Start Cooking → Finish to auto-deduct Pantry stock!",
+    title: "Tap 'Shop Missing' to Export!",
+    text: "Missing ingredients? Tap the glowing 'Shop Missing' button to fly ONLY the items you lack straight into your Grocery List!",
+  },
+  {
+    id: "s15b-cook-mode",
+    tag: "Your Turn! 👩‍🍳",
+    tab: "cook-now",
+    cookMode: "meals-to-ingredients",
+    mealStep: "recipes",
+    targetId: "recipe-start-cooking",
+    waitForClick: true,
+    keepRecipeOpen: true,
+    title: "Tap 'Start Cooking' for Live Steps!",
+    text: "Ready to cook? Tap the glowing 'Start Cooking' button to preview step-by-step instructions with built-in timers!",
+  },
+  {
+    id: "s15c-cook-steps-info",
+    tag: "Cook · Auto-Deduct",
+    tab: "cook-now",
+    cookMode: "meals-to-ingredients",
+    mealStep: "recipes",
+    targetId: null,
+    keepRecipeOpen: true,
+    title: "Step Timers & Finish Auto-Deduct!",
+    text: "Each step highlights measurements, appliances & 1-tap timers. On the final step, tap Finish → 'Yes, Update' to auto-deduct used ingredients from your Pantry!",
   },
   {
     id: "s16-grocery-add",
@@ -300,7 +334,8 @@ const FLOW_MAP: Record<OnboardingFlowId, string[]> = {
     "s12-cook-filters",
     "s13-stat-grid",
     "s14-open-recipe",
-    "s15-shop-missing",
+    "s15b-cook-mode",
+    "s15c-cook-steps-info",
     "s19-sources",
     "s20-theme-finale",
   ],
@@ -362,7 +397,7 @@ export default function OnboardingSpotlight({
   const [selectedFlow, setSelectedFlow] = useState<OnboardingFlowId>("full-tour");
   const [stepIdx, setStepIdx] = useState(0);
   const [isTransitioning, setIsTransitioning] = useState(false);
-  const [clearDemoOnFinish, setClearDemoOnFinish] = useState(false);
+  const [clearDemoOnFinish, setClearDemoOnFinish] = useState(true);
 
   // PWA Install inside Welcome Menu
   const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPromptEvent | null>(null);
@@ -437,6 +472,11 @@ export default function OnboardingSpotlight({
         };
         transitionLockRef.current = false;
         setIsTransitioning(false);
+        if (nextStep.isThemeFinale) {
+          playSfx("success");
+        } else {
+          playSfx("pop");
+        }
       }, pauseMs);
     },
     [
@@ -514,6 +554,10 @@ export default function OnboardingSpotlight({
     ) {
       advance(STEP_PAUSE_MS);
     } else if (currentStep.id === "s14-open-recipe" && liveState.hasOpenRecipe) {
+      advance(STEP_PAUSE_MS);
+    } else if (currentStep.id === "s15-shop-missing" && groceryAdded) {
+      advance(STEP_PAUSE_MS);
+    } else if (currentStep.id === "s15b-cook-mode" && liveState.isRecipeInCookMode) {
       advance(STEP_PAUSE_MS);
     } else if (currentStep.id === "s16-grocery-add" && groceryAdded) {
       advance(STEP_PAUSE_MS);
@@ -817,8 +861,12 @@ export default function OnboardingSpotlight({
       data-testid="onboarding-v2-overlay"
       className="absolute inset-0 z-[65] pointer-events-none overflow-hidden"
     >
-      {/* Ultra-Light 28% 4-Panel Hole-Punch Scrim + Strict Click Isolation */}
-      {targetRect && !currentStep.allowAllClicks && !currentStep.isSourcesCard && !currentStep.isThemeFinale ? (
+      {/* Ultra-Light 28% 4-Panel Hole-Punch Scrim + Strict Click Isolation / Tinker Mode */}
+      {targetRect &&
+      !currentStep.allowAllClicks &&
+      !currentStep.allowTinkerDropdown &&
+      !currentStep.isSourcesCard &&
+      !currentStep.isThemeFinale ? (
         <>
           <div
             className="absolute top-0 left-0 right-0 bg-slate-950/28 pointer-events-auto transition-all duration-200"
@@ -844,8 +892,8 @@ export default function OnboardingSpotlight({
               height: `${targetRect.height}px`,
             }}
           />
-          {/* On "Next" (informational) steps, block clicks inside the hole too so ONLY Next/Back/Exit work! */}
-          {!currentStep.waitForClick && (
+          {/* On pure "Next" info steps (not waitForClick and not allowTinker), block clicks inside the hole too! */}
+          {!currentStep.waitForClick && !currentStep.allowTinker && (
             <div
               data-testid="spotlight-click-blocker"
               className="absolute bg-transparent pointer-events-auto"
@@ -867,13 +915,28 @@ export default function OnboardingSpotlight({
               height: `${targetRect.height}px`,
               boxShadow: "0 0 0 4px rgba(16, 185, 129, 0.32), 0 0 20px rgba(16, 185, 129, 0.35)",
             }}
-          />
+          >
+            {(currentStep.waitForClick || currentStep.allowTinker) && (
+              <span
+                data-testid="spotlight-badge"
+                className={`absolute right-2 ${
+                  targetRect.top > 36 ? "-top-3.5" : "-bottom-3.5"
+                } px-2.5 py-0.5 rounded-full text-[9.5px] font-black shadow-md whitespace-nowrap ${
+                  currentStep.waitForClick
+                    ? "bg-[#004730] text-white animate-bounce"
+                    : "bg-amber-400 text-[#0F172A]"
+                }`}
+              >
+                {currentStep.waitForClick ? "👆 Tap here!" : "✨ Try tinkering!"}
+              </span>
+            )}
+          </div>
         </>
-      ) : targetRect && currentStep.allowAllClicks ? (
-        /* Cuisine & Appliance Selection: allow tapping cards freely while glowing the bottom Next/Generate CTA! */
+      ) : targetRect && (currentStep.allowAllClicks || currentStep.allowTinkerDropdown) ? (
+        /* Cuisine/Appliance & Filter Dropdown Tinker Mode: ring-only glow so cards & popovers stay 100% clickable! */
         <div
           data-testid="spotlight-hole"
-          className="absolute rounded-2xl pointer-events-none transition-all duration-200 border-[3px] border-emerald-400 animate-pulse"
+          className="absolute rounded-2xl pointer-events-none transition-all duration-200 border-[3px] border-emerald-400"
           style={{
             top: `${targetRect.top}px`,
             left: `${targetRect.left}px`,
@@ -881,8 +944,21 @@ export default function OnboardingSpotlight({
             height: `${targetRect.height}px`,
             boxShadow: "0 0 0 5px rgba(16, 185, 129, 0.42), 0 0 26px rgba(16, 185, 129, 0.55)",
           }}
-        />
-      ) : !currentStep.allowAllClicks ? (
+        >
+          <span
+            data-testid="spotlight-badge"
+            className={`absolute right-2 ${
+              targetRect.top > 36 ? "-top-3.5" : "-bottom-3.5"
+            } px-2.5 py-0.5 rounded-full text-[9.5px] font-black shadow-md whitespace-nowrap ${
+              currentStep.waitForClick
+                ? "bg-[#004730] text-white animate-bounce"
+                : "bg-amber-400 text-[#0F172A]"
+            }`}
+          >
+            {currentStep.waitForClick ? "👆 Tap here!" : "✨ Try tinkering!"}
+          </span>
+        </div>
+      ) : !currentStep.allowAllClicks && !currentStep.allowTinkerDropdown ? (
         <div className="absolute inset-0 bg-slate-950/35 backdrop-blur-[1.5px] pointer-events-auto" />
       ) : null}
 
@@ -1043,7 +1119,7 @@ export default function OnboardingSpotlight({
                     🍌 Try Demo Banana
                   </button>
                 )}
-                {currentStep.helperAction === "demo-dish" && (
+                {currentStep.helperAction === "demo-dish" && selectedFlow !== "know-craving" && (
                   <button
                     data-testid="onboarding-stock-demo-dish-btn"
                     onClick={onStockDemoDish}

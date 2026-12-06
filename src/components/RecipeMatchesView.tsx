@@ -352,6 +352,7 @@ function RecipeMatchesView({
             }}
           />
           <button
+            data-sfx="nav"
             onClick={() => switchMode("ingredients-to-meals")}
             className={`relative z-10 py-1.5 px-2 rounded-xl text-[10.5px] font-extrabold flex items-center justify-center gap-1 transition-colors duration-200 cursor-pointer ${
               engineMode === "ingredients-to-meals"
@@ -365,6 +366,7 @@ function RecipeMatchesView({
           </button>
           <button
             data-tour="cook-explore-btn"
+            data-sfx="nav"
             onClick={() => switchMode("meals-to-ingredients")}
             className={`relative z-10 py-1.5 px-2 rounded-xl text-[10.5px] font-extrabold flex items-center justify-center gap-1 transition-colors duration-200 cursor-pointer ${
               engineMode === "meals-to-ingredients"
@@ -489,6 +491,7 @@ function RecipeMatchesView({
 
           {/* Filter Dropdown Trigger Button */}
           <button
+            data-sfx="pop"
             onClick={() => setIsFilterOpen((prev) => !prev)}
             className={`h-9 px-3 rounded-2xl flex items-center gap-1 text-[10.5px] font-extrabold shrink-0 transition-all cursor-pointer ${
               effectiveFilter !== "all"

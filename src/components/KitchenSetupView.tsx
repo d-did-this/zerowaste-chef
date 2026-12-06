@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
+import { playSfx } from "@/utils/soundEffects";
 
 export interface ApplianceMeta {
   key: string;
@@ -100,6 +101,8 @@ export default function KitchenSetupView({
   const [hoveredKey, setHoveredKey] = useState<string | null>(null);
 
   const toggleAppliance = (key: string) => {
+    const willSelect = !appliancesState[key];
+    playSfx(willSelect ? "toggleOn" : "toggleOff");
     setAppliancesState((prev) => ({
       ...prev,
       [key]: !prev[key],
@@ -246,6 +249,7 @@ export default function KitchenSetupView({
                   <polygon
                     key={a.key}
                     id={`poly-${a.key}`}
+                    data-sfx="none"
                     className={`appliance-hotspot ${isSelected ? "is-selected" : ""}`}
                     points={a.points}
                     data-key={a.key}
@@ -287,7 +291,7 @@ export default function KitchenSetupView({
 
       {/* 3. Bottom CTA Button */}
       <footer className="bottom-cta-wrap">
-        <button className="cta-button" data-tour="appliance-generate-cta" onClick={onViewRecipes} id="step2-cta" type="button">
+        <button className="cta-button" data-tour="appliance-generate-cta" data-sfx="nav" onClick={onViewRecipes} id="step2-cta" type="button">
           <span>View Matched Recipes</span>
           <span className="material-symbols-outlined" style={{ fontSize: "18px" }}>arrow_forward</span>
         </button>
