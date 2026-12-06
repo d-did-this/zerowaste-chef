@@ -649,8 +649,8 @@ function RecipeMatchesView({
           )}
         </div>
 
-        {/* Matched Recipe Cards */}
-        <div className="flex flex-col gap-2.5 pb-2">
+        {/* Matched Recipe Cards (1 col on phone, 2 cols on tablet/desktop) */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5 pb-2">
           {displayedRecipes.length === 0 ? (
             <div className="rounded-2xl p-5 neo-sunken text-center flex flex-col items-center gap-2.5">
               <span className="material-symbols-outlined text-3xl text-[#64748B]">
@@ -772,34 +772,34 @@ function RecipeMatchesView({
                       </h3>
                     </div>
 
-                    {/* Stat Squares: Orange Ingr. Needed + Green Est. Time + Blue Fuzzy Readiness */}
-                    <div className="flex items-center gap-1 shrink-0">
+                    {/* 2x2 Stat Grid: Orange Ingr. + Green Est. Time + Blue Cook Score (Fuzzy) + Teal Ready % */}
+                    <div className="grid grid-cols-2 gap-1 shrink-0">
                       <div
-                        className="w-[44px] h-[44px] rounded-[12px] bg-[#EA580C] text-white flex flex-col items-center justify-center shadow-sm"
+                        className="w-[42px] h-[42px] rounded-[11px] bg-[#EA580C] text-white flex flex-col items-center justify-center shadow-sm"
                         title={`${r.ingredients.length} ingredients needed`}
                       >
-                        <span className="text-[14px] font-extrabold leading-none">
+                        <span className="text-[13px] font-extrabold leading-none">
                           {r.ingredients.length}
                         </span>
-                        <span className="text-[6.5px] font-extrabold uppercase tracking-[0.04em] mt-[2px] leading-none">
+                        <span className="text-[6.5px] font-extrabold uppercase tracking-[0.03em] mt-[2px] leading-none">
                           Ingr.
                         </span>
-                        <span className="text-[5.5px] font-bold uppercase tracking-[0.02em] text-white/85 mt-[1.5px] leading-none">
+                        <span className="text-[5.5px] font-bold uppercase text-white/85 mt-[1px] leading-none">
                           Needed
                         </span>
                       </div>
 
                       <div
-                        className="w-[44px] h-[44px] rounded-[12px] bg-[#004730] text-white flex flex-col items-center justify-center shadow-sm"
+                        className="w-[42px] h-[42px] rounded-[11px] bg-[#004730] text-white flex flex-col items-center justify-center shadow-sm"
                         title={`Estimated cooking time: ${r.prepTime}`}
                       >
-                        <span className="text-[14px] font-extrabold leading-none">
+                        <span className="text-[13px] font-extrabold leading-none">
                           {timeNum}
                         </span>
-                        <span className="text-[6.5px] font-extrabold uppercase tracking-[0.04em] mt-[2px] leading-none">
+                        <span className="text-[6.5px] font-extrabold uppercase tracking-[0.03em] mt-[2px] leading-none">
                           {timeUnit || "mins"}
                         </span>
-                        <span className="text-[5.5px] font-bold uppercase tracking-[0.02em] text-white/80 mt-[1.5px] leading-none">
+                        <span className="text-[5.5px] font-bold uppercase text-white/80 mt-[1px] leading-none">
                           Est. Time
                         </span>
                       </div>
@@ -807,20 +807,36 @@ function RecipeMatchesView({
                       {r.fuzzyReadiness && (
                         <div
                           data-testid="fuzzy-stat-square"
-                          className="w-[44px] h-[44px] rounded-[12px] bg-[#1D4ED8] text-white flex flex-col items-center justify-center shadow-sm"
-                          title={`Mamdani Fuzzy Cookability: ${r.fuzzyReadiness.score}/100 (${r.fuzzyReadiness.label})`}
+                          className="w-[42px] h-[42px] rounded-[11px] bg-[#1D4ED8] text-white flex flex-col items-center justify-center shadow-sm"
+                          title={`Mamdani Fuzzy Logic Cook Score: ${r.fuzzyReadiness.score}/100 (${r.fuzzyReadiness.label})`}
                         >
-                          <span className="text-[14px] font-extrabold leading-none">
+                          <span className="text-[13px] font-extrabold leading-none">
                             {r.fuzzyReadiness.score}
                           </span>
-                          <span className="text-[6.5px] font-extrabold uppercase tracking-[0.04em] mt-[2px] leading-none">
-                            Fuzzy
+                          <span className="text-[6.5px] font-extrabold uppercase tracking-[0.03em] mt-[2px] leading-none">
+                            Cook
                           </span>
-                          <span className="text-[5.5px] font-bold uppercase tracking-[0.02em] text-white/85 mt-[1.5px] leading-none">
+                          <span className="text-[5.5px] font-bold uppercase text-white/85 mt-[1px] leading-none">
                             Score
                           </span>
                         </div>
                       )}
+
+                      <div
+                        data-testid="ready-pct-square"
+                        className="w-[42px] h-[42px] rounded-[11px] bg-[#0F766E] text-white flex flex-col items-center justify-center shadow-sm"
+                        title={`${pct}% of core ingredients ready in your Digital Pantry`}
+                      >
+                        <span className="text-[12.5px] font-extrabold leading-none">
+                          {pct}%
+                        </span>
+                        <span className="text-[6.5px] font-extrabold uppercase tracking-[0.03em] mt-[2px] leading-none">
+                          Pantry
+                        </span>
+                        <span className="text-[5.5px] font-bold uppercase text-white/85 mt-[1px] leading-none">
+                          Ready
+                        </span>
+                      </div>
                     </div>
                   </div>
 

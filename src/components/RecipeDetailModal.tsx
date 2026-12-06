@@ -108,6 +108,7 @@ export default function RecipeDetailModal({
   const [activeSubTab, setActiveSubTab] = useState<"ingredients" | "steps">("ingredients");
   const [hasSwitchedSubTab, setHasSwitchedSubTab] = useState<boolean>(false);
   const [currentStepIdx, setCurrentStepIdx] = useState<number>(0);
+  const [showFinishPrompt, setShowFinishPrompt] = useState<boolean>(false);
 
   const switchSubTab = (tab: "ingredients" | "steps") => {
     if (tab === activeSubTab) return;
@@ -282,7 +283,7 @@ export default function RecipeDetailModal({
       setStepDirection("next");
       setCurrentStepIdx((prev) => prev + 1);
     } else {
-      requestClose(() => onFinishCooking(recipe));
+      setShowFinishPrompt(true);
     }
   };
 
@@ -851,17 +852,12 @@ export default function RecipeDetailModal({
               </button>
 
               <button
+                data-testid="recipe-step-next-btn"
                 onClick={handleNextStep}
                 className="h-11 rounded-2xl bg-[#004730] text-white text-xs font-extrabold flex items-center justify-center gap-1.5 shadow-md active:scale-95 transition-all cursor-pointer border-none"
                 type="button"
               >
-                <span>
-                  {isLastStep
-                    ? recipe.analysis.matchedCoreCount > 0
-                      ? "Finish & Update Pantry"
-                      : "Finish Cooking"
-                    : "Next Step"}
-                </span>
+                <span>{isLastStep ? "Finish" : "Next Step"}</span>
                 <span className="material-symbols-outlined text-base">
                   {isLastStep ? "task_alt" : "arrow_forward"}
                 </span>
@@ -869,6 +865,59 @@ export default function RecipeDetailModal({
             </div>
           )}
         </footer>
+
+        {/* Finish Cooking -> Update Pantry Confirmation Modal */}
+        {showFinishPrompt && (
+          <div
+            data-testid="finish-pantry-confirm-modal"
+            className="absolute inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-5 animate-modal-backdrop-in"
+            onClick={() => setShowFinishPrompt(false)}
+          >
+            <div
+              className="w-full max-w-[310px] rounded-3xl neo-raised bg-[var(--zw-bg)] p-5 flex flex-col items-center text-center gap-3.5 shadow-2xl animate-pop-up"
+              onClick={(e) => e.stopPropagation()}
+              role="dialog"
+              aria-modal="true"
+              aria-label="Update Pantry Confirmation"
+            >
+              <div className="w-12 h-12 rounded-2xl neo-sunken flex items-center justify-center text-[#004730]">
+                <span className="material-symbols-outlined text-2xl font-bold">inventory_2</span>
+              </div>
+              <div className="flex flex-col gap-1">
+                <h3 className="text-sm font-extrabold text-foreground">
+                  Update Your Pantry?
+                </h3>
+                <p className="text-xs text-muted font-medium leading-relaxed">
+                  Would you like to automatically deduct the ingredients used in{" "}
+                  <strong className="text-foreground">{recipe.name}</strong> from your Digital Pantry?
+                </p>
+              </div>
+              <div className="flex items-center gap-2.5 w-full pt-1">
+                <button
+                  onClick={() => {
+                    setShowFinishPrompt(false);
+                    requestClose();
+                  }}
+                  className="flex-1 py-2.5 rounded-xl neo-raised-sm text-xs font-bold text-muted hover:text-foreground active:scale-95 transition-all cursor-pointer"
+                  type="button"
+                >
+                  No
+                </button>
+                <button
+                  data-testid="confirm-deduct-pantry-btn"
+                  onClick={() => {
+                    setShowFinishPrompt(false);
+                    requestClose(() => onFinishCooking(recipe));
+                  }}
+                  className="flex-1 py-2.5 rounded-xl bg-[#004730] text-white text-xs font-extrabold active:scale-95 transition-all shadow-md cursor-pointer"
+                  type="button"
+                >
+                  Yes, Update
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );

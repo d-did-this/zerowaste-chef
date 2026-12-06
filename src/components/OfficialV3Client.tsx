@@ -451,25 +451,67 @@ export default function OfficialV3Client() {
   };
 
   const handleFinishCooking = (recipe: MatchedRecipeResult) => {
-    let deductedCount = 0;
+    const deductedItems: Array<{
+      id: string;
+      name: string;
+      unit: string;
+      emoji: string;
+      imageUrl?: string;
+    }> = [];
     const seenIds = new Set<string>();
     for (const item of recipe.analysis.haveItems) {
       const p = item.matchedPantryItem;
       if (p && !seenIds.has(p.id)) {
         seenIds.add(p.id);
         updatePantryItemQuantity(p.id, Math.max(0, Number(p.quantity) - 1));
-        deductedCount++;
+        deductedItems.push({
+          id: p.id,
+          name: p.name,
+          unit: p.unit,
+          emoji: p.emoji,
+          imageUrl: p.imageUrl,
+        });
       }
     }
-    if (deductedCount > 0) {
-      loadPantry();
-    }
+
     setSelectedRecipeForDetail(null);
-    showToast(
-      deductedCount > 0
-        ? `Cooked ${recipe.name}! Updated ${deductedCount} pantry item${deductedCount > 1 ? "s" : ""}.`
-        : `Cooked ${recipe.name}!`
-    );
+
+    if (deductedItems.length > 0) {
+      loadPantry();
+      const shellRect = appShellRef.current?.getBoundingClientRect();
+      const centerSourceRect = shellRect
+        ? new DOMRect(
+            shellRect.left + shellRect.width * 0.2,
+            shellRect.top + shellRect.height * 0.35,
+            shellRect.width * 0.6,
+            110
+          )
+        : undefined;
+
+      launchToNavTab({
+        targetTab: "pantry",
+        badgeText: `-${deductedItems.length}`,
+        badgeTone: "orange",
+        durationMs: 1250,
+        items: deductedItems.slice(0, 4).map((it) => ({
+          label: `−1 ${it.name}`,
+          subtitle: `−1 ${it.unit} • Used in ${recipe.name}`,
+          emoji: it.emoji,
+          imageUrl: it.imageUrl,
+          tone: "orange" as const,
+          sourceRect: centerSourceRect,
+        })),
+        onDockImpact: () => {
+          showToast(
+            `Cooked ${recipe.name}! Deducted −1 from ${deductedItems.length} pantry item${
+              deductedItems.length > 1 ? "s" : ""
+            }.`
+          );
+        },
+      });
+    } else {
+      showToast(`Finished cooking ${recipe.name}!`);
+    }
   };
 
   // Close menus on outside click
@@ -1555,10 +1597,11 @@ export default function OfficialV3Client() {
         onChange={handleFileUpload}
       />
 
-      {/* Mobile Container: Warm Pandan Neumorphic Shell (Fits cleanly without outer page scroll) */}
+      {/* Adaptive Responsive Container: Full-bleed on Phone & Tablet, Sleek Wide Shell on Large Desktop */}
       <div
         ref={appShellRef}
-        className="w-full sm:w-[390px] h-full sm:max-h-[844px] sm:h-[calc(100vh-16px)] sm:rounded-[44px] p-3 neo-raised flex flex-col relative overflow-hidden bg-[var(--zw-bg)] text-foreground justify-between mx-auto shadow-2xl transition-colors duration-300"
+        data-testid="cincai-app-shell"
+        className="w-full h-full xl:max-w-[1120px] xl:max-h-[920px] xl:h-[calc(100dvh-20px)] xl:rounded-[38px] p-3 neo-raised flex flex-col relative overflow-hidden bg-[var(--zw-bg)] text-foreground justify-between mx-auto shadow-2xl transition-all duration-300"
       >
 
         {/* Ultra-Thin Background Batch Progress Strip pinned to very top */}
@@ -2449,8 +2492,8 @@ export default function OfficialV3Client() {
                   </div>
                 </div>
 
-                {/* Viewfinder Frame Section (Real Camera Feed + Freeze on Capture - ZERO DUMMY CORN) */}
-                <div className="w-full neo-raised rounded-2xl p-2.5 relative flex flex-col">
+                {/* Viewfinder Frame Section (Real Camera Feed + Freeze on Capture; capped cleanly on Tablet) */}
+                <div className="w-full md:max-w-[460px] md:mx-auto neo-raised rounded-2xl p-2.5 relative flex flex-col">
                   <div className="relative w-full rounded-xl overflow-hidden bg-slate-900 shadow-inner aspect-square">
                     {/* 1. Live Camera Video Stream (Kept persistently mounted to preserve stream) */}
                     <video
