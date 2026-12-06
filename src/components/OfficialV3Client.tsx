@@ -1812,8 +1812,21 @@ export default function OfficialV3Client() {
                   </div>
                 </div>
 
-                {/* Header Right Actions: Theme Settings, Fullscreen Toggle & Search Toggle */}
+                {/* Header Right Actions: Guided Tour (?), Theme Settings & Fullscreen Toggle */}
                 <div className="flex items-center gap-1.5 shrink-0">
+                  <button
+                    data-testid="open-tour-help-btn"
+                    onClick={() => setIsOnboardingOpen(true)}
+                    className={`w-9 h-9 rounded-full flex items-center justify-center transition-all cursor-pointer ${
+                      isOnboardingOpen ? "neo-sunken text-[#004730]" : "neo-raised-sm text-foreground hover:text-[#004730] active:scale-95"
+                    }`}
+                    title="CincAI Guided Tour & Help"
+                    aria-label="Open CincAI Guided Tour"
+                    type="button"
+                  >
+                    <span className="material-symbols-outlined text-base">help</span>
+                  </button>
+
                   <button
                     onClick={() => setIsThemeModalOpen(true)}
                     className={`w-9 h-9 rounded-full flex items-center justify-center transition-all cursor-pointer ${
@@ -1836,49 +1849,11 @@ export default function OfficialV3Client() {
                       {isFullscreen ? "fullscreen_exit" : "fullscreen"}
                     </span>
                   </button>
-
-                  <button
-                    className={`w-9 h-9 rounded-full flex items-center justify-center transition-all cursor-pointer ${
-                      isSearchOpen ? "neo-sunken text-[#004730]" : "neo-raised-sm text-foreground hover:text-[#004730] active:scale-95"
-                    }`}
-                    title="Search Ingredients"
-                    type="button"
-                    onClick={() => {
-                      setIsSearchOpen(!isSearchOpen);
-                      if (isSearchOpen) setSearchQuery("");
-                    }}
-                  >
-                    <span className="material-symbols-outlined text-base">search</span>
-                  </button>
                 </div>
               </header>
 
             {/* Main Scrollable Content */}
             <div className="flex-1 p-3 flex flex-col gap-3.5 overflow-y-auto no-scrollbar relative">
-              
-              {/* Functional Carved-In Search Input Bar (Toggled by Search Icon) */}
-              {isSearchOpen && (
-                <div className="w-full neo-sunken rounded-2xl px-3.5 py-2 flex items-center gap-2 animate-pop-up shrink-0">
-                  <span className="material-symbols-outlined text-muted text-lg">search</span>
-                  <input
-                    type="text"
-                    placeholder="Search ingredients, Malay names, notes..."
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    className="bg-transparent border-0 outline-none w-full text-xs font-semibold text-foreground placeholder:text-muted/60"
-                    autoFocus
-                  />
-                  {searchQuery && (
-                    <button
-                      onClick={() => setSearchQuery("")}
-                      className="w-5 h-5 rounded-full neo-raised-sm flex items-center justify-center text-muted hover:text-foreground active:scale-90 cursor-pointer"
-                      type="button"
-                    >
-                      <span className="material-symbols-outlined text-xs">close</span>
-                    </button>
-                  )}
-                </div>
-              )}
 
               {/* 1. Digital Pantry Summary Card: Adaptive per Theme */}
               <section
@@ -2267,6 +2242,30 @@ export default function OfficialV3Client() {
                   </div>
                 </div>
 
+              </div>
+
+              {/* 2b. Permanent Pantry Search Bar (Same sleek style as Cook tab search bar) */}
+              <div
+                data-testid="pantry-inline-search"
+                className="w-full neo-sunken rounded-2xl px-3 py-1.5 flex items-center gap-2 shrink-0 ring-1 ring-[#006948]/15"
+              >
+                <span className="material-symbols-outlined text-base text-[#004730]">search</span>
+                <input
+                  type="text"
+                  placeholder="Search pantry ingredients, Malay names, notes..."
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  className="bg-transparent border-0 outline-none w-full text-[11px] font-semibold text-[#1E293B] placeholder:text-[#94A3B8]"
+                />
+                {searchQuery && (
+                  <button
+                    onClick={() => setSearchQuery("")}
+                    className="w-5 h-5 rounded-full neo-raised-sm flex items-center justify-center text-muted hover:text-foreground active:scale-90 cursor-pointer"
+                    type="button"
+                  >
+                    <span className="material-symbols-outlined text-xs">close</span>
+                  </button>
+                )}
               </div>
 
               {/* 3. Pantry Item Cards (Displays Real User Captured Photos) */}
