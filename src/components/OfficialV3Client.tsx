@@ -370,6 +370,16 @@ export default function OfficialV3Client() {
   const [isScanning, setIsScanning] = useState<boolean>(false);
   const [scanProgress, setScanProgress] = useState<number>(0);
   const [scanStatusStep, setScanStatusStep] = useState<string>("");
+  const [scanTrace, setScanTrace] = useState<
+    Array<{
+      id: "custom" | "mobilenet" | "gemini";
+      label: string;
+      status: "pending" | "running" | "success" | "escalated" | "skipped" | "failed";
+      detail: string;
+    }>
+  >([]);
+  const [isRecheckingGemini, setIsRecheckingGemini] = useState<boolean>(false);
+  const [recheckStage, setRecheckStage] = useState<string>("Encoding frame...");
 
   const [showPopOutCard, setShowPopOutCard] = useState<boolean>(false);
   const [capturedPhotoUrl, setCapturedPhotoUrl] = useState<string>("");
@@ -676,14 +686,29 @@ export default function OfficialV3Client() {
   // -------------------------------------------------------------
   const runHybridPipeline = async (sourceCanvas: HTMLCanvasElement, previewDataUrl: string) => {
     setIsScanning(true);
-    setScanProgress(15);
-    setScanStatusStep("Capturing high-res frame...");
+    setScanProgress(12);
+    setScanStatusStep("Tier 1: Checking Self-Trained CNN...");
+    setScanTrace([
+      { id: "custom", label: "Self-Trained CNN", status: "running", detail: "Analyzing 16 classes..." },
+      { id: "mobilenet", label: "MobileNet-1K Edge", status: "pending", detail: "Standby" },
+      { id: "gemini", label: "Gemini Vision Cloud", status: "pending", detail: "Standby" },
+    ]);
+
+    const updateTrace = (
+      id: "custom" | "mobilenet" | "gemini",
+      status: "pending" | "running" | "success" | "escalated" | "skipped" | "failed",
+      detail: string
+    ) => {
+      setScanTrace((prev) =>
+        prev.map((step) => (step.id === id ? { ...step, status, detail } : step))
+      );
+    };
 
     // TIER 1: CincAI Custom 16-Class CNN (15 Malaysian/Produce Classes + "Other" OOD Gate)
     try {
       if (customModelRef.current && customLabelsRef.current.length > 0) {
-        setScanProgress(30);
-        setScanStatusStep("Running CincAI Custom CNN...");
+        setScanProgress(28);
+        setScanStatusStep("Tier 1: Running Self-Trained CNN...");
 
         const customResult = await runCustomCincaiClassification(
           customModelRef.current,
@@ -692,7 +717,14 @@ export default function OfficialV3Client() {
         );
 
         if (customResult?.passedGate) {
-          setScanProgress(78);
+          updateTrace(
+            "custom",
+            "success",
+            `${customResult.topIngredient.name} (${customResult.confidence}%)`
+          );
+          updateTrace("mobilenet", "skipped", "Bypassed (Tier 1 hit)");
+          updateTrace("gemini", "skipped", "Bypassed (0 cloud calls)");
+          setScanProgress(82);
           setScanStatusStep("Matching Malaysian Culinary DB...");
 
           const local = findMatchingMalaysianIngredient(
@@ -729,16 +761,28 @@ export default function OfficialV3Client() {
           }, 600);
           return;
         }
+
+        // Tier 1 declined -> record exact reason in live trace
+        const tier1Reason = customResult.isOther
+          ? `Other (${customResult.confidence}%) → Next`
+          : customResult.otherConfidence >= 20
+            ? `OOD ${customResult.otherConfidence}% → Next`
+            : `${customResult.topIngredient.name} (${customResult.confidence}%) → Next`;
+        updateTrace("custom", "escalated", tier1Reason);
+      } else {
+        updateTrace("custom", "skipped", "Model warming up");
       }
     } catch (err) {
       console.warn("Tier 1 CincAI Custom CNN error, escalating to Tier 2:", err);
+      updateTrace("custom", "escalated", "Skipped → Next");
     }
 
     // TIER 2: MobileNet-1K Edge Fallback (Western Produce not in the 15 custom classes)
     let cnnResult = null;
     try {
-      setScanProgress(48);
-      setScanStatusStep("Checking MobileNet Edge Core...");
+      setScanProgress(52);
+      setScanStatusStep("Tier 2: Checking MobileNet-1K Edge...");
+      updateTrace("mobilenet", "running", "Scanning ImageNet-1K...");
 
       if (modelV4Ref.current) {
         cnnResult = await runMobileNetV4Classification(modelV4Ref.current, sourceCanvas);
@@ -762,7 +806,13 @@ export default function OfficialV3Client() {
 
     if (isConfidentEdge && cnnResult) {
       // Tier 2 Hit: Resolved locally on edge!
-      setScanProgress(78);
+      updateTrace(
+        "mobilenet",
+        "success",
+        `${cnnResult.topIngredient.name} (${cnnResult.confidence}%)`
+      );
+      updateTrace("gemini", "skipped", "Bypassed (Tier 2 hit)");
+      setScanProgress(85);
       setScanStatusStep("Matching Malaysian Culinary DB...");
 
       const local = findMatchingMalaysianIngredient(
@@ -797,9 +847,15 @@ export default function OfficialV3Client() {
       return;
     }
 
-    // Gate Failed -> Escalate to Gemini Vision Multimodal Cloud
-    setScanProgress(60);
-    setScanStatusStep("Escalating to Gemini Vision AI...");
+    // Tier 2 declined -> escalate to Tier 3 Gemini Vision Cloud
+    updateTrace(
+      "mobilenet",
+      "escalated",
+      cnnResult ? `${cnnResult.topIngredient.name} (${topConfidence}%) → Next` : "Low conf → Next"
+    );
+    setScanProgress(74);
+    setScanStatusStep("Tier 3: Escalating to Gemini Vision AI...");
+    updateTrace("gemini", "running", "Cloud multimodal analysis...");
 
     try {
       const res = await fetch("/api/classify", {
@@ -813,6 +869,8 @@ export default function OfficialV3Client() {
       if (res.ok && json) {
         // Step 1: Food Validation Gate Check
         if (json.isFood === false) {
+          updateTrace("gemini", "failed", "Non-food rejected");
+          setScanProgress(100);
           setIsScanning(false);
           setScanProgress(0);
           setScanStatusStep("");
@@ -827,6 +885,11 @@ export default function OfficialV3Client() {
         // Step 2: Food item successfully identified
         if (json.data) {
           const gData = json.data;
+          updateTrace(
+            "gemini",
+            "success",
+            `${gData.name || "Identified"} (${gData.confidence || 98}%)`
+          );
           setDetectedItemName(gData.name || "Fresh Produce");
           setDetectedMalayName(gData.nameMalay || "");
           setDetectedCategory(gData.category || "Produce");
@@ -851,13 +914,15 @@ export default function OfficialV3Client() {
             setIsScanning(false);
             setShowPopOutCard(true);
             showToast(`Gemini Identified: ${gData.name} (${gData.confidence || 98}%)`);
-          }, 500);
+          }, 550);
           return;
         }
       } else {
+        updateTrace("gemini", "failed", "Cloud error");
         console.warn("Cloud classification failed:", json?.message || res.statusText);
       }
     } catch (err) {
+      updateTrace("gemini", "failed", "Network error");
       console.warn("Cloud escalation error:", err);
     }
 
@@ -1268,8 +1333,16 @@ export default function OfficialV3Client() {
 
   // Option C: Manual Re-Check with Gemini Vision Cloud
   const triggerGeminiRecheck = async () => {
-    if (!capturedPhotoUrl) return;
-    showToast("Re-analyzing ingredient with Gemini Vision...");
+    if (!capturedPhotoUrl || isRecheckingGemini) return;
+    setIsRecheckingGemini(true);
+    setRecheckStage("Encoding high-res frame...");
+    const stageTimer1 = setTimeout(() => {
+      setRecheckStage("Querying Gemini Vision Cloud...");
+    }, 450);
+    const stageTimer2 = setTimeout(() => {
+      setRecheckStage("Verifying Malaysian culinary metadata...");
+    }, 1800);
+
     try {
       const res = await fetch("/api/classify", {
         method: "POST",
@@ -1306,6 +1379,10 @@ export default function OfficialV3Client() {
       }
     } catch {
       showToast("Cloud connection unavailable. Kept current match.");
+    } finally {
+      clearTimeout(stageTimer1);
+      clearTimeout(stageTimer2);
+      setIsRecheckingGemini(false);
     }
   };
 
@@ -2346,25 +2423,80 @@ export default function OfficialV3Client() {
                   </div>
                 </div>
 
-                {/* Animated Processing Progress Bar (Appears when scanning starts) */}
+                {/* Live 3-Tier AI Thinking Progress & Trace Panel (Appears when scanning starts) */}
                 {isScanning && (
-                  <div className="w-full neo-sunken rounded-2xl p-3 flex flex-col gap-1.5 animate-pop-up">
+                  <div
+                    data-testid="scan-thinking-panel"
+                    className="w-full neo-sunken rounded-2xl p-3 flex flex-col gap-2 animate-pop-up border border-[#004730]/15"
+                  >
                     <div className="flex items-center justify-between text-[11px] font-extrabold text-foreground">
-                      <div className="flex items-center gap-1.5 text-[#004730]">
-                        <span className="material-symbols-outlined text-sm animate-spin">sync</span>
-                        <span>{scanStatusStep || "Analyzing ingredient..."}</span>
+                      <div className="flex items-center gap-1.5 text-[#004730] min-w-0">
+                        <span className="material-symbols-outlined text-sm animate-spin shrink-0">sync</span>
+                        <span className="truncate">{scanStatusStep || "Analyzing ingredient..."}</span>
                       </div>
-                      <span className="font-mono text-[10px] text-muted font-bold">{scanProgress}%</span>
+                      <span className="font-mono text-[10px] text-[#004730] font-black shrink-0 ml-2">
+                        {scanProgress}%
+                      </span>
                     </div>
                     <div className="w-full h-2 rounded-full neo-sunken overflow-hidden bg-black/10">
                       <div
                         className="h-full rounded-full transition-all duration-300 ease-out"
                         style={{
                           width: `${scanProgress}%`,
-                          background: "linear-gradient(90deg, #004730 0%, #00855D 50%, #38B2AC 100%)",
+                          background: "linear-gradient(90deg, #004730 0%, #00855D 60%, #10b981 100%)",
                         }}
                       ></div>
                     </div>
+
+                    {scanTrace.length > 0 && (
+                      <div className="flex flex-col gap-1 pt-1 border-t border-black/5">
+                        {scanTrace.map((step, idx) => {
+                          const statusColor =
+                            step.status === "success"
+                              ? "text-emerald-700"
+                              : step.status === "running"
+                                ? "text-[#004730]"
+                                : step.status === "escalated"
+                                  ? "text-amber-700"
+                                  : step.status === "failed"
+                                    ? "text-rose-600"
+                                    : "text-muted";
+                          const statusIcon =
+                            step.status === "success"
+                              ? "check_circle"
+                              : step.status === "running"
+                                ? "progress_activity"
+                                : step.status === "escalated"
+                                  ? "trending_flat"
+                                  : step.status === "failed"
+                                    ? "cancel"
+                                    : "radio_button_unchecked";
+
+                          return (
+                            <div
+                              key={step.id}
+                              className="flex items-center justify-between gap-2 text-[10px] leading-tight"
+                            >
+                              <div className={`flex items-center gap-1.5 font-bold min-w-0 ${statusColor}`}>
+                                <span
+                                  className={`material-symbols-outlined text-[13px] shrink-0 ${
+                                    step.status === "running" ? "animate-spin" : ""
+                                  }`}
+                                >
+                                  {statusIcon}
+                                </span>
+                                <span className="truncate">
+                                  T{idx + 1} · {step.label}
+                                </span>
+                              </div>
+                              <span className={`font-mono text-[9.5px] font-bold truncate max-w-[52%] text-right ${statusColor}`}>
+                                {step.detail}
+                              </span>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
                   </div>
                 )}
 
@@ -2778,7 +2910,8 @@ export default function OfficialV3Client() {
 
                     <button
                       onClick={triggerGeminiRecheck}
-                      className="px-3.5 py-2 rounded-xl text-white text-[11px] font-black flex items-center gap-1.5 active:scale-95 transition-all shrink-0 cursor-pointer"
+                      disabled={isRecheckingGemini}
+                      className="px-3.5 py-2 rounded-xl text-white text-[11px] font-black flex items-center gap-1.5 active:scale-95 transition-all shrink-0 cursor-pointer disabled:opacity-60"
                       style={{
                         background: "linear-gradient(135deg, #1e3a8a 0%, #4338ca 32%, #7e22ce 68%, #d946ef 100%)",
                         boxShadow: "0 4px 14px rgba(126, 34, 206, 0.5), 2px 2px 6px rgba(163, 177, 198, 0.5), -2px -2px 6px rgba(255, 255, 255, 0.8)",
@@ -2786,12 +2919,70 @@ export default function OfficialV3Client() {
                       type="button"
                     >
                       {/* Google Gemini 4-Pointed Star */}
-                      <svg className="w-3.5 h-3.5 text-cyan-300 shrink-0 animate-pulse" viewBox="0 0 24 24" fill="currentColor">
+                      <svg className={`w-3.5 h-3.5 text-cyan-300 shrink-0 ${isRecheckingGemini ? "animate-spin" : "animate-pulse"}`} viewBox="0 0 24 24" fill="currentColor">
                         <path d="M12 24C12 17.373 6.627 12 0 12C6.627 12 12 6.627 12 0C12 6.627 17.373 12 24 12C17.373 12 12 17.373 12 24Z" />
                       </svg>
-                      <span className="tracking-tight text-white font-extrabold">Gemini Vision</span>
+                      <span className="tracking-tight text-white font-extrabold">
+                        {isRecheckingGemini ? "Checking..." : "Gemini Vision"}
+                      </span>
                     </button>
                   </div>
+
+                  {/* Semi-Transparent Technical Processing Overlay for Gemini Vision Recheck */}
+                  {isRecheckingGemini && (
+                    <div
+                      data-testid="gemini-recheck-overlay"
+                      role="status"
+                      aria-live="polite"
+                      className="fixed inset-0 z-[80] bg-slate-950/65 backdrop-blur-md flex items-center justify-center p-6 animate-modal-backdrop-in"
+                      style={{
+                        backgroundImage:
+                          "linear-gradient(rgba(16, 185, 129, 0.06) 1px, transparent 1px), linear-gradient(90deg, rgba(16, 185, 129, 0.06) 1px, transparent 1px)",
+                        backgroundSize: "22px 22px",
+                      }}
+                    >
+                      <div className="relative w-full max-w-[300px] rounded-2xl bg-slate-900/85 border border-emerald-400/30 p-5 shadow-2xl text-white flex flex-col items-center gap-3.5">
+                        {/* Corner Tech Brackets */}
+                        <span className="absolute -top-1 -left-1 w-4 h-4 border-t-2 border-l-2 border-emerald-400 rounded-tl-md"></span>
+                        <span className="absolute -top-1 -right-1 w-4 h-4 border-t-2 border-r-2 border-emerald-400 rounded-tr-md"></span>
+                        <span className="absolute -bottom-1 -left-1 w-4 h-4 border-b-2 border-l-2 border-emerald-400 rounded-bl-md"></span>
+                        <span className="absolute -bottom-1 -right-1 w-4 h-4 border-b-2 border-r-2 border-emerald-400 rounded-br-md"></span>
+
+                        <div className="flex items-center gap-2 font-mono text-[10px] tracking-[0.18em] text-emerald-300 uppercase">
+                          <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
+                          <span>GEMINI VISION // CLOUD</span>
+                        </div>
+
+                        <div className="relative w-14 h-14 rounded-2xl bg-emerald-500/10 border border-emerald-400/30 flex items-center justify-center">
+                          <span className="material-symbols-outlined text-3xl text-emerald-300 animate-spin">
+                            autorenew
+                          </span>
+                        </div>
+
+                        <div className="text-center space-y-1">
+                          <p className="text-sm font-extrabold tracking-tight text-white">
+                            Re-checking with Gemini Vision
+                          </p>
+                          <p className="font-mono text-[11px] text-slate-300">
+                            {recheckStage}
+                          </p>
+                        </div>
+
+                        <div className="w-full h-1.5 rounded-full bg-white/10 overflow-hidden">
+                          <div
+                            className="h-full w-2/3 rounded-full bg-emerald-400 animate-pulse"
+                            style={{
+                              boxShadow: "0 0 12px rgba(52, 211, 153, 0.7)",
+                            }}
+                          ></div>
+                        </div>
+
+                        <span className="font-mono text-[9.5px] text-slate-400 tracking-wider uppercase">
+                          Tier 3 Multimodal Verification Active
+                        </span>
+                      </div>
+                    </div>
+                  )}
 
                   {/* 7. Old Rescan and Scan Next Buttons */}
                   <div className="grid grid-cols-2 gap-3 pt-0.5 shrink-0">
