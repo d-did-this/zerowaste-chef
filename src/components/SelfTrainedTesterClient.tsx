@@ -27,6 +27,7 @@ const LABEL_META: Record<string, ClassMeta> = {
   "red chili": { display: "Red Chili", malay: "Cili Merah", emoji: "🌶️" },
   shallot: { display: "Shallot", malay: "Bawang Merah", emoji: "🧅" },
   "star anise": { display: "Star Anise", malay: "Bunga Lawang", emoji: "⭐" },
+  other: { display: "Other (Escalate)", malay: "Lain-lain → Gemini Vision", emoji: "🔍" },
 };
 
 interface PredictionRow {
@@ -241,7 +242,7 @@ export default function SelfTrainedTesterClient() {
                 CincAI Self-Trained CNN
               </h1>
               <p className="text-[10px] font-semibold text-[#006948] truncate">
-                15-Class Local Model • Zero External API
+                16-Class Local Model (15 + Other) • Zero API
               </p>
             </div>
           </div>
