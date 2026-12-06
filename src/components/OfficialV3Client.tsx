@@ -11,6 +11,8 @@ import ThemeSettingsModal from "@/components/ThemeSettingsModal";
 import ManualPantryModal from "@/components/ManualPantryModal";
 import BarcodeScannerModal, { BarcodeProductResult } from "@/components/BarcodeScannerModal";
 import BatchReviewModal, { BatchScanItem } from "@/components/BatchReviewModal";
+import OnboardingSpotlight, { TourCookMode, TourTabId } from "@/components/OnboardingSpotlight";
+import { hasCompletedOnboarding, markOnboardingCompleted } from "@/utils/onboardingStorage";
 import {
   buildGeneratedRecipeSnapshot,
   calculateMatchedRecipes,
@@ -21,6 +23,7 @@ import { getGroceryList, GroceryItem } from "@/utils/groceryStorage";
 import { launchToNavTab, NavDockEventDetail, NavDockTarget } from "@/utils/flyToNavAnimation";
 import { getSavedTheme, getThemePalette, saveTheme, THEME_OPTIONS, ThemeId } from "@/utils/themeStorage";
 import {
+  runCustomCincaiClassification,
   runMobileNetV4Classification,
   runPredefinedCnnClassification,
   MobileNetModel,
@@ -91,6 +94,9 @@ export default function OfficialV3Client() {
   const [selectedRecipeForDetail, setSelectedRecipeForDetail] = useState<MatchedRecipeResult | null>(null);
   const [generatedSnapshot, setGeneratedSnapshot] = useState<GeneratedRecipeSnapshot | null>(null);
   const [groceryItems, setGroceryItems] = useState<GroceryItem[]>([]);
+  const [isOnboardingOpen, setIsOnboardingOpen] = useState<boolean>(false);
+  const [tourCookMode, setTourCookMode] = useState<TourCookMode | null>(null);
+  const appShellRef = useRef<HTMLDivElement | null>(null);
 
   const pendingGroceryCount = useMemo(
     () => groceryItems.filter((item) => !item.checked).length,
@@ -138,6 +144,41 @@ export default function OfficialV3Client() {
   const handleSelectRecipeFromCook = useCallback((recipe: MatchedRecipeResult) => {
     setSelectedRecipeForDetail(recipe);
   }, []);
+
+  const handleOnboardingNavigate = useCallback(
+    (tab: TourTabId, cookMode?: TourCookMode) => {
+      setSelectedRecipeForDetail(null);
+      if (tab === "cook-now") {
+        setHasGeneratedMeals(true);
+        setMealFlowStep("recipes");
+        setGeneratedSnapshot((prev) =>
+          prev ?? buildGeneratedRecipeSnapshot(cuisinesState, appliancesState, getPantryItems(), 75)
+        );
+        if (cookMode) setTourCookMode(cookMode);
+      }
+      setActiveTab(tab);
+    },
+    [cuisinesState, appliancesState]
+  );
+
+  const handleOnboardingComplete = useCallback(
+    (destinationTab?: TourTabId, cookMode?: TourCookMode) => {
+      markOnboardingCompleted();
+      setIsOnboardingOpen(false);
+      if (destinationTab) {
+        if (destinationTab === "cook-now") {
+          setHasGeneratedMeals(true);
+          setMealFlowStep("recipes");
+          setGeneratedSnapshot((prev) =>
+            prev ?? buildGeneratedRecipeSnapshot(cuisinesState, appliancesState, getPantryItems(), 75)
+          );
+          if (cookMode) setTourCookMode(cookMode);
+        }
+        setActiveTab(destinationTab);
+      }
+    },
+    [cuisinesState, appliancesState]
+  );
 
   // Fullscreen state
   const [isFullscreen, setIsFullscreen] = useState<boolean>(false);
@@ -265,6 +306,9 @@ export default function OfficialV3Client() {
     } catch {
       // ignore malformed saved meal plan
     }
+    if (!hasCompletedOnboarding() && storedPantry.length === 0 && !localStorage.getItem("zerowaste_chef_meal_plan_v1")) {
+      setIsOnboardingOpen(true);
+    }
     const interval = setInterval(refreshRelativeTime, 30000);
     return () => clearInterval(interval);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -315,8 +359,10 @@ export default function OfficialV3Client() {
   const [zoomLevel, setZoomLevel] = useState<string>("1x");
 
   // -------------------------------------------------------------
-  // HYBRID ENGINE: ON-DEVICE MOBILENET V4 + MALAYSIAN DB + GEMINI
+  // 3-TIER HYBRID ENGINE: CINCAI CUSTOM CNN -> MOBILENET V4 -> GEMINI
   // -------------------------------------------------------------
+  const customModelRef = useRef<tfType.LayersModel | null>(null);
+  const customLabelsRef = useRef<string[]>([]);
   const modelV4Ref = useRef<tfType.GraphModel | null>(null);
   const modelV2FallbackRef = useRef<MobileNetModel | null>(null);
   const [modelStatus, setModelStatus] = useState<"loading" | "ready" | "error">("loading");
@@ -423,7 +469,7 @@ export default function OfficialV3Client() {
     return () => window.removeEventListener("click", handleGlobalClick);
   }, []);
 
-  // Initialize TensorFlow.js MobileNet Model on Mount
+  // Initialize TensorFlow.js 3-Tier Edge Models (Custom 16-Class CNN + MobileNet-1K) on Mount
   useEffect(() => {
     let isMounted = true;
     const initModels = async () => {
@@ -432,27 +478,55 @@ export default function OfficialV3Client() {
         const tf = await import("@tensorflow/tfjs");
         await tf.ready();
 
-        try {
-          const loaded = await tf.loadGraphModel(
-            "https://tfhub.dev/google/tfjs-model/imagenet/mobilenet_v3_large_100_224/classification/5/default/1",
-            { fromTFHub: true }
-          );
-          if (isMounted) {
-            modelV4Ref.current = loaded;
-            setModelStatus("ready");
+        const loadCustomTier1 = async () => {
+          try {
+            const [loadedCustom, metaRes] = await Promise.all([
+              tf.loadLayersModel("/models/cincai-produce/model.json"),
+              fetch("/models/cincai-produce/metadata.json"),
+            ]);
+            const meta = await metaRes.json().catch(() => null);
+            if (isMounted) {
+              customModelRef.current = loadedCustom;
+              customLabelsRef.current = Array.isArray(meta?.labels) ? meta.labels : [];
+              setModelStatus("ready");
+            }
+          } catch (err) {
+            console.warn("CincAI Custom CNN load error (falling back to Tier 2/3):", err);
           }
-        } catch {
-          const mobilenet = await import("@tensorflow-models/mobilenet");
-          const fallback = await mobilenet.load({ version: 2, alpha: 1.0 });
-          if (isMounted) {
-            modelV2FallbackRef.current = fallback as unknown as MobileNetModel;
-            setModelStatus("ready");
+        };
+
+        const loadMobileNetTier2 = async () => {
+          try {
+            const loaded = await tf.loadGraphModel(
+              "https://tfhub.dev/google/tfjs-model/imagenet/mobilenet_v3_large_100_224/classification/5/default/1",
+              { fromTFHub: true }
+            );
+            if (isMounted) {
+              modelV4Ref.current = loaded;
+              setModelStatus("ready");
+            }
+          } catch {
+            try {
+              const mobilenet = await import("@tensorflow-models/mobilenet");
+              const fallback = await mobilenet.load({ version: 2, alpha: 1.0 });
+              if (isMounted) {
+                modelV2FallbackRef.current = fallback as unknown as MobileNetModel;
+                setModelStatus("ready");
+              }
+            } catch (fallbackErr) {
+              console.warn("MobileNet Tier 2 fallback load error:", fallbackErr);
+            }
           }
+        };
+
+        await Promise.allSettled([loadCustomTier1(), loadMobileNetTier2()]);
+        if (isMounted) {
+          setModelStatus("ready");
         }
       } catch (err) {
-        console.warn("MobileNet load error:", err);
+        console.warn("Edge model init error:", err);
         if (isMounted) {
-          setModelStatus("ready"); // Graceful fallback
+          setModelStatus("ready"); // Graceful fallback to Gemini Cloud
         }
       }
     };
@@ -598,17 +672,73 @@ export default function OfficialV3Client() {
   const numZoom = parseFloat(zoomLevel) || 1;
 
   // -------------------------------------------------------------
-  // THE REAL HYBRID PIPELINE (MobileNet Edge -> Gate -> Gemini)
+  // 3-TIER HYBRID PIPELINE (CincAI Custom CNN -> MobileNet-1K -> Gemini)
   // -------------------------------------------------------------
   const runHybridPipeline = async (sourceCanvas: HTMLCanvasElement, previewDataUrl: string) => {
     setIsScanning(true);
     setScanProgress(15);
     setScanStatusStep("Capturing high-res frame...");
 
+    // TIER 1: CincAI Custom 16-Class CNN (15 Malaysian/Produce Classes + "Other" OOD Gate)
+    try {
+      if (customModelRef.current && customLabelsRef.current.length > 0) {
+        setScanProgress(30);
+        setScanStatusStep("Running CincAI Custom CNN...");
+
+        const customResult = await runCustomCincaiClassification(
+          customModelRef.current,
+          customLabelsRef.current,
+          sourceCanvas
+        );
+
+        if (customResult?.passedGate) {
+          setScanProgress(78);
+          setScanStatusStep("Matching Malaysian Culinary DB...");
+
+          const local = findMatchingMalaysianIngredient(
+            customResult.topIngredient.name,
+            customResult.topIngredient.category
+          );
+
+          const resolvedName = customResult.topIngredient.name;
+          const resolvedMalay =
+            customResult.topIngredient.nameMalay || (local ? local.nameMalay : "");
+          const resolvedUnit =
+            local?.defaultUnit ||
+            (customResult.topIngredient.category === "Fruit" ? "biji" : "pcs");
+          const resolvedCat = local?.category || "Produce";
+          const resolvedEmoji = customResult.topIngredient.emoji || "🥬";
+
+          setDetectedItemName(resolvedName);
+          setDetectedMalayName(resolvedMalay);
+          setDetectedCategory(resolvedCat);
+          setDetectedConfidence(customResult.confidence);
+          setDetectedSubtitle(`Farm Fresh • ${resolvedCat}`);
+          setDetectedEmoji(resolvedEmoji);
+          setDetectedEngineUsed("CincAI Custom CNN");
+          setPopPortion(1);
+          setPopUnit(resolvedUnit);
+
+          setScanProgress(100);
+          setScanStatusStep("Identified by CincAI Custom CNN!");
+
+          setTimeout(() => {
+            setIsScanning(false);
+            setShowPopOutCard(true);
+            showToast(`CincAI CNN Match: ${resolvedName} (${customResult.confidence}%)`);
+          }, 600);
+          return;
+        }
+      }
+    } catch (err) {
+      console.warn("Tier 1 CincAI Custom CNN error, escalating to Tier 2:", err);
+    }
+
+    // TIER 2: MobileNet-1K Edge Fallback (Western Produce not in the 15 custom classes)
     let cnnResult = null;
     try {
-      setScanProgress(35);
-      setScanStatusStep("Running MobileNet Edge Core...");
+      setScanProgress(48);
+      setScanStatusStep("Checking MobileNet Edge Core...");
 
       if (modelV4Ref.current) {
         cnnResult = await runMobileNetV4Classification(modelV4Ref.current, sourceCanvas);
@@ -616,14 +746,14 @@ export default function OfficialV3Client() {
         cnnResult = await runPredefinedCnnClassification(modelV2FallbackRef.current, sourceCanvas);
       }
     } catch (err) {
-      console.warn("Local CNN error, evaluating cloud path:", err);
+      console.warn("Tier 2 MobileNet error, evaluating cloud path:", err);
     }
 
     const topConfidence = cnnResult?.confidence ?? 0;
     const runnerUpConfidence = cnnResult?.topRankings?.[1]?.confidence ?? 0;
     const marginGap = topConfidence - runnerUpConfidence;
 
-    // Calibrated Hybrid Gate: >= 80% confidence AND >= 20% margin gap over #2
+    // Calibrated Tier 2 Gate: >= 80% confidence AND >= 20% margin gap over #2
     const isConfidentEdge =
       cnnResult &&
       topConfidence >= 80 &&
@@ -631,8 +761,8 @@ export default function OfficialV3Client() {
       cnnResult.topIngredient.id !== "potato";
 
     if (isConfidentEdge && cnnResult) {
-      // Layer 1 Hit: Resolved locally on edge!
-      setScanProgress(75);
+      // Tier 2 Hit: Resolved locally on edge!
+      setScanProgress(78);
       setScanStatusStep("Matching Malaysian Culinary DB...");
 
       const local = findMatchingMalaysianIngredient(
@@ -752,6 +882,48 @@ export default function OfficialV3Client() {
     );
 
     if (!forceGemini && sourceCanvas) {
+      // Tier 1: CincAI Custom 16-Class CNN
+      try {
+        if (customModelRef.current && customLabelsRef.current.length > 0) {
+          const customResult = await runCustomCincaiClassification(
+            customModelRef.current,
+            customLabelsRef.current,
+            sourceCanvas
+          );
+          if (customResult?.passedGate) {
+            const local = findMatchingMalaysianIngredient(
+              customResult.topIngredient.name,
+              customResult.topIngredient.category
+            );
+            setBatchItems((prev) =>
+              prev.map((it) =>
+                it.id === itemId
+                  ? {
+                      ...it,
+                      status: "ready",
+                      name: customResult.topIngredient.name,
+                      nameMalay:
+                        customResult.topIngredient.nameMalay || (local ? local.nameMalay : ""),
+                      category: local?.category || "Produce",
+                      emoji: customResult.topIngredient.emoji || "🥬",
+                      confidence: customResult.confidence,
+                      engineUsed: "CincAI Custom CNN",
+                      quantity: 1,
+                      unit:
+                        local?.defaultUnit ||
+                        (customResult.topIngredient.category === "Fruit" ? "biji" : "pcs"),
+                    }
+                  : it
+              )
+            );
+            return;
+          }
+        }
+      } catch {
+        // Proceed to Tier 2 MobileNet
+      }
+
+      // Tier 2: MobileNet-1K Edge Fallback
       try {
         let cnnResult = null;
         if (modelV4Ref.current) {
@@ -919,7 +1091,7 @@ export default function OfficialV3Client() {
         imageUrl: item.imageUrl || undefined,
         confidence: item.confidence || 95,
         engineUsed: item.engineUsed || "Batch AI Scan",
-        culinaryNote: item.culinaryNote || `Verified via ZeroWaste Batch Scan.`,
+        culinaryNote: item.culinaryNote || `Verified via CincAI Batch Scan.`,
       });
     }
     loadPantry();
@@ -1158,7 +1330,7 @@ export default function OfficialV3Client() {
       emoji: detectedEmoji,
       culinaryNote: popNote.trim()
         ? popNote.trim()
-        : (detectedCulinaryNote || `Fresh ${itemLabel}. Logged via ZeroWaste AI Scanner.`),
+        : (detectedCulinaryNote || `Fresh ${itemLabel}. Logged via CincAI AI Scanner.`),
       imageUrl: capturedPhotoUrl || undefined,
       confidence: detectedConfidence,
       engineUsed: detectedEngineUsed,
@@ -1283,7 +1455,10 @@ export default function OfficialV3Client() {
       />
 
       {/* Mobile Container: Warm Pandan Neumorphic Shell (Fits cleanly without outer page scroll) */}
-      <div className="w-full sm:w-[390px] h-full sm:max-h-[844px] sm:h-[calc(100vh-16px)] sm:rounded-[44px] p-3 neo-raised flex flex-col relative overflow-hidden bg-[var(--zw-bg)] text-foreground justify-between mx-auto shadow-2xl transition-colors duration-300">
+      <div
+        ref={appShellRef}
+        className="w-full sm:w-[390px] h-full sm:max-h-[844px] sm:h-[calc(100vh-16px)] sm:rounded-[44px] p-3 neo-raised flex flex-col relative overflow-hidden bg-[var(--zw-bg)] text-foreground justify-between mx-auto shadow-2xl transition-colors duration-300"
+      >
 
         {/* Ultra-Thin Background Batch Progress Strip pinned to very top */}
         {batchItems.length > 0 && (() => {
@@ -1354,7 +1529,7 @@ export default function OfficialV3Client() {
                   </div>
                   <div className="flex flex-col min-w-0">
                     <span className="text-sm font-bold text-foreground tracking-tight truncate">
-                      ZeroWaste Chef
+                      CincAI
                     </span>
                     <span className="text-[9.5px] text-[#006948] font-semibold truncate">
                       Smart Stock AI Pantry
@@ -1432,6 +1607,7 @@ export default function OfficialV3Client() {
 
               {/* 1. Digital Pantry Summary Card: Adaptive per Theme */}
               <section
+                data-tour="pantry-summary"
                 className={`w-full rounded-2xl p-3.5 flex flex-col gap-2.5 shrink-0 transition-all duration-300 ${
                   isPandanHero ? "neo-pandan-hero" : "neo-raised"
                 }`}
@@ -2267,7 +2443,10 @@ export default function OfficialV3Client() {
 
                 {/* Bottom Shutter & Mode Action Deck */}
                 <div className="w-full neo-raised rounded-2xl p-4 flex flex-col space-y-4">
-                  <div className="w-full neo-sunken rounded-2xl p-3 flex items-center justify-around">
+                  <div
+                    data-tour="scanner-deck"
+                    className="w-full neo-sunken rounded-2xl p-3 flex items-center justify-around"
+                  >
                     {/* Functional Upload Button: Picks file from gallery/disk */}
                     <button
                       onClick={() => fileInputRef.current?.click()}
@@ -2347,7 +2526,7 @@ export default function OfficialV3Client() {
                   </div>
 
                   {/* Secondary Pills */}
-                  <div className="flex items-center gap-2">
+                  <div data-tour="scanner-extra-modes" className="flex items-center gap-2">
                     {/* Batch Scan Toggle */}
                     <button
                       onClick={() => {
@@ -2747,6 +2926,7 @@ export default function OfficialV3Client() {
                 appliancesState={appliancesState}
                 pantryItems={cards}
                 storedSnapshot={generatedSnapshot}
+                forcedEngineMode={tourCookMode}
                 onGoToCuisines={handleGoToCuisines}
                 onAddPantryItems={handleAddPantryItemsFromCook}
                 onRegenerate={startMealFlow}
@@ -3189,7 +3369,7 @@ export default function OfficialV3Client() {
                     "The item scanned does not appear to be an edible food or kitchen ingredient."}
                 </p>
                 <p className="text-[10px] text-muted/70 italic pt-1">
-                  ZeroWaste Chef is designed specifically to catalog pantry groceries, produce, spices, and cooking ingredients.
+                  CincAI is designed specifically to catalog pantry groceries, produce, spices, and cooking ingredients.
                 </p>
               </div>
               <button
@@ -3215,7 +3395,18 @@ export default function OfficialV3Client() {
               const label = THEME_OPTIONS.find((t) => t.id === next)?.name || next;
               showToast(`Theme switched to ${label}`);
             }}
+            onReplayOnboarding={() => setIsOnboardingOpen(true)}
             onClose={() => setIsThemeModalOpen(false)}
+          />
+        )}
+
+        {/* First-Time User Live Spotlight Onboarding */}
+        {isOnboardingOpen && (
+          <OnboardingSpotlight
+            containerRef={appShellRef}
+            themeId={theme}
+            onNavigateStep={handleOnboardingNavigate}
+            onComplete={handleOnboardingComplete}
           />
         )}
 

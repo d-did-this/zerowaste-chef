@@ -18,6 +18,7 @@ interface RecipeMatchesViewProps {
   appliancesState: Record<string, boolean>;
   pantryItems: PantryItem[];
   storedSnapshot?: GeneratedRecipeSnapshot | null;
+  forcedEngineMode?: "ingredients-to-meals" | "meals-to-ingredients" | null;
   onGoToCuisines: () => void;
   onAddPantryItems?: () => void;
   onRegenerate?: () => void;
@@ -55,6 +56,7 @@ function RecipeMatchesView({
   appliancesState,
   pantryItems,
   storedSnapshot,
+  forcedEngineMode,
   onGoToCuisines,
   onAddPantryItems,
   onRegenerate,
@@ -63,9 +65,16 @@ function RecipeMatchesView({
 }: RecipeMatchesViewProps) {
   const palette = getThemePalette(themeId);
   const isPandanHero = palette.isHeroDark;
-  const [engineMode, setEngineMode] = useState<"ingredients-to-meals" | "meals-to-ingredients">(
-    "ingredients-to-meals"
+  const [userEngineMode, setUserEngineMode] = useState<"ingredients-to-meals" | "meals-to-ingredients">(
+    forcedEngineMode ?? "ingredients-to-meals"
   );
+  const [lastForcedMode, setLastForcedMode] = useState<typeof forcedEngineMode>(forcedEngineMode);
+  if (forcedEngineMode && forcedEngineMode !== lastForcedMode) {
+    setLastForcedMode(forcedEngineMode);
+    setUserEngineMode(forcedEngineMode);
+  }
+  const engineMode = userEngineMode;
+  const setEngineMode = setUserEngineMode;
   const [searchQuery, setSearchQuery] = useState<string>("");
   const [activeFilter, setActiveFilter] = useState<string>("all");
   const [sortBy, setSortBy] = useState<SortOption>("pantry");
@@ -231,6 +240,7 @@ function RecipeMatchesView({
 
   const renderSearchBar = (placement: "top-craving" | "list-filter") => (
     <div
+      data-tour={placement === "top-craving" ? "cook-explore-search" : undefined}
       className={`w-full neo-sunken rounded-2xl px-3 flex items-center gap-2 shrink-0 ${
         placement === "top-craving"
           ? "py-2 ring-1 ring-[#006948]/20"
@@ -321,7 +331,10 @@ function RecipeMatchesView({
         }}
       >
         {/* Bidirectional Engine Switcher with Sliding Dark-Green Pill */}
-        <div className="p-1 rounded-2xl neo-sunken relative grid grid-cols-2 gap-1 shrink-0">
+        <div
+          data-tour="cook-mode-switch"
+          className="p-1 rounded-2xl neo-sunken relative grid grid-cols-2 gap-1 shrink-0"
+        >
           <div
             className="absolute top-1 bottom-1 left-1 w-[calc(50%-6px)] rounded-xl bg-[#004730] shadow-sm pointer-events-none transition-transform duration-300 ease-[cubic-bezier(0.34,1.25,0.64,1)]"
             style={{
@@ -416,7 +429,11 @@ function RecipeMatchesView({
           renderSearchBar("list-filter")}
 
         {/* Unified Single Control Row: 3-Way Sort Toggle with Sliding Pill + Filter Dropdown Button */}
-        <div className="flex items-center gap-2 shrink-0 relative z-30" ref={filterMenuRef}>
+        <div
+          data-tour="cook-sort-filter"
+          className="flex items-center gap-2 shrink-0 relative z-30"
+          ref={filterMenuRef}
+        >
           {/* 3-Way Sort Toggle Pill */}
           <div
             className="flex-1 h-9 p-1 rounded-2xl neo-sunken relative grid grid-cols-3 gap-1"

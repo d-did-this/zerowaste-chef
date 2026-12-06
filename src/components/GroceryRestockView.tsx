@@ -385,6 +385,7 @@ export default function GroceryRestockView({
       >
         {/* Top Grocery Hero Card: Digital Pantry-Matched Design with Circular Progress Ring & Bar (Pandan Hero & Minimalist Clay) */}
         <section
+          data-tour="grocery-tracker"
           className={`w-full rounded-2xl p-3.5 flex flex-col gap-2.5 shrink-0 transition-all duration-300 ${
             isPandanHero ? "neo-pandan-hero" : "neo-raised"
           }`}
@@ -979,6 +980,7 @@ export default function GroceryRestockView({
 
       {/* Bottom Floating Add Icon Button */}
       <button
+        data-tour="grocery-add-btn"
         onClick={openFloatingAdd}
         className="absolute bottom-3 right-3.5 w-12 h-12 rounded-full bg-[#004730] text-white flex items-center justify-center z-30 cursor-pointer active:scale-90 hover:scale-105 transition-all border-2 border-white/60"
         style={{

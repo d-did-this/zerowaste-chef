@@ -96,7 +96,7 @@ export default function MealTransitionModal({
     ];
     return {
       durationMs: 1200,
-      badge: "ZeroWaste Culinary Match",
+      badge: "CincAI Culinary Match",
       title: "Setting Your Table",
       footerLabel: "Optimizing ingredients",
       stages,

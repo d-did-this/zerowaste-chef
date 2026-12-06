@@ -73,7 +73,7 @@ export async function GET(req: NextRequest) {
       {
         signal: controller.signal,
         headers: {
-          "User-Agent": "ZeroWasteChef/3.0 (kitchen-pantry-scanner)",
+          "User-Agent": "CincAI/3.0 (kitchen-pantry-scanner)",
         },
       }
     );

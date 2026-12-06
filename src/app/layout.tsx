@@ -13,14 +13,14 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "ZeroWaste Chef | Vision Pipeline",
+  title: "CincAI | Smart AI Kitchen & Pantry",
   description:
-    "Mobile-first real-time kitchen ingredient classifier using TensorFlow.js and MobileNet CNN.",
+    "Mobile-first real-time kitchen ingredient classifier and Malaysian recipe matchmaker.",
   manifest: "/manifest.json",
   appleWebApp: {
     capable: true,
     statusBarStyle: "black-translucent",
-    title: "ZeroWaste Chef",
+    title: "CincAI",
   },
   icons: {
     icon: "/favicon.ico",

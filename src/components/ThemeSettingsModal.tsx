@@ -6,12 +6,14 @@ import { THEME_OPTIONS, ThemeId } from "@/utils/themeStorage";
 interface ThemeSettingsModalProps {
   currentTheme: ThemeId;
   onSelectTheme: (theme: ThemeId) => void;
+  onReplayOnboarding?: () => void;
   onClose: () => void;
 }
 
 export default function ThemeSettingsModal({
   currentTheme,
   onSelectTheme,
+  onReplayOnboarding,
   onClose,
 }: ThemeSettingsModalProps) {
   return (
@@ -109,6 +111,21 @@ export default function ThemeSettingsModal({
             );
           })}
         </div>
+
+        {/* Replay Onboarding Guide & Recipe Sources */}
+        {onReplayOnboarding && (
+          <button
+            onClick={() => {
+              onClose();
+              onReplayOnboarding();
+            }}
+            className="w-full py-2 px-3 rounded-2xl neo-button text-[11px] font-extrabold text-[#004730] flex items-center justify-center gap-1.5 active:scale-95 transition-all cursor-pointer"
+            type="button"
+          >
+            <span className="material-symbols-outlined text-base">explore</span>
+            <span>Replay CincAI Guide &amp; Sources</span>
+          </button>
+        )}
 
         {/* Footer Confirm */}
         <button

@@ -41,7 +41,7 @@ export async function POST(req: NextRequest) {
 
     const trimmedKey = activeKey.trim();
 
-    const PROMPT = `You are an expert Malaysian culinary inventory and vision AI for the "ZeroWaste Chef" system in Malaysia.
+    const PROMPT = `You are an expert Malaysian culinary inventory and vision AI for the "CincAI" system in Malaysia.
 Analyze this kitchen photograph.
 
 STEP 1 - FOOD VALIDATION GATE:

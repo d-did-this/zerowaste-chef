@@ -643,3 +643,274 @@ export async function runMobileNetV4Classification(
   };
 }
 
+export interface CustomCincaiClassificationResult extends ProduceClassificationResult {
+  isOther: boolean;
+  otherConfidence: number;
+  passedGate: boolean;
+}
+
+const CUSTOM_CINCAI_CLASS_MAP: Record<string, CnnProduceItem> = {
+  avocodo: {
+    id: "avocado",
+    name: "Avocado",
+    nameMalay: "Avokado",
+    emoji: "🥑",
+    category: "Fruit",
+    imageNetLabel: "avocado",
+    indices: [],
+  },
+  avocado: {
+    id: "avocado",
+    name: "Avocado",
+    nameMalay: "Avokado",
+    emoji: "🥑",
+    category: "Fruit",
+    imageNetLabel: "avocado",
+    indices: [],
+  },
+  "bitter gourd": {
+    id: "bitter_gourd",
+    name: "Bitter Gourd",
+    nameMalay: "Peria",
+    emoji: "🥒",
+    category: "Vegetable",
+    imageNetLabel: "bitter gourd",
+    indices: [],
+  },
+  cauliflower: {
+    id: "cauliflower",
+    name: "Cauliflower",
+    nameMalay: "Bunga Kubis",
+    emoji: "🥦",
+    category: "Vegetable",
+    imageNetLabel: "cauliflower",
+    indices: [],
+  },
+  cucumber: {
+    id: "cucumber",
+    name: "Cucumber",
+    nameMalay: "Timun",
+    emoji: "🥒",
+    category: "Vegetable",
+    imageNetLabel: "cucumber",
+    indices: [],
+  },
+  egg: {
+    id: "egg",
+    name: "Egg",
+    nameMalay: "Telur Ayam",
+    emoji: "🥚",
+    category: "Protein",
+    imageNetLabel: "egg",
+    indices: [],
+  },
+  eggplant: {
+    id: "eggplant",
+    name: "Eggplant",
+    nameMalay: "Terung",
+    emoji: "🍆",
+    category: "Vegetable",
+    imageNetLabel: "eggplant",
+    indices: [],
+  },
+  garlic: {
+    id: "garlic",
+    name: "Garlic",
+    nameMalay: "Bawang Putih",
+    emoji: "🧄",
+    category: "Vegetable",
+    imageNetLabel: "garlic",
+    indices: [],
+  },
+  ginger: {
+    id: "ginger",
+    name: "Ginger",
+    nameMalay: "Halia",
+    emoji: "🫚",
+    category: "Vegetable",
+    imageNetLabel: "ginger",
+    indices: [],
+  },
+  lemon: {
+    id: "lemon",
+    name: "Lemon",
+    nameMalay: "Lemon",
+    emoji: "🍋",
+    category: "Fruit",
+    imageNetLabel: "lemon",
+    indices: [],
+  },
+  lemongrass: {
+    id: "lemongrass",
+    name: "Lemongrass",
+    nameMalay: "Serai",
+    emoji: "🌿",
+    category: "Vegetable",
+    imageNetLabel: "lemongrass",
+    indices: [],
+  },
+  okra: {
+    id: "okra",
+    name: "Okra",
+    nameMalay: "Bendi",
+    emoji: "🫑",
+    category: "Vegetable",
+    imageNetLabel: "okra",
+    indices: [],
+  },
+  potatoes: {
+    id: "potatoes",
+    name: "Potatoes",
+    nameMalay: "Kentang",
+    emoji: "🥔",
+    category: "Vegetable",
+    imageNetLabel: "potato",
+    indices: [],
+  },
+  "red chili": {
+    id: "red_chili",
+    name: "Red Chili",
+    nameMalay: "Cili Merah",
+    emoji: "🌶️",
+    category: "Vegetable",
+    imageNetLabel: "red chili",
+    indices: [],
+  },
+  shallot: {
+    id: "shallot",
+    name: "Shallot",
+    nameMalay: "Bawang Merah",
+    emoji: "🧅",
+    category: "Vegetable",
+    imageNetLabel: "shallot",
+    indices: [],
+  },
+  "star anise": {
+    id: "star_anise",
+    name: "Star Anise",
+    nameMalay: "Bunga Lawang",
+    emoji: "⭐",
+    category: "Vegetable",
+    imageNetLabel: "star anise",
+    indices: [],
+  },
+  other: {
+    id: "other",
+    name: "Other",
+    nameMalay: "Lain-lain",
+    emoji: "🔍",
+    category: "Vegetable",
+    imageNetLabel: "other",
+    indices: [],
+  },
+};
+
+function centerCropToSquareCanvas(
+  imageElement: HTMLImageElement | HTMLCanvasElement | HTMLVideoElement,
+  size = 224
+): HTMLCanvasElement {
+  const srcW =
+    imageElement instanceof HTMLVideoElement
+      ? imageElement.videoWidth
+      : imageElement instanceof HTMLImageElement
+        ? imageElement.naturalWidth || imageElement.width
+        : imageElement.width;
+  const srcH =
+    imageElement instanceof HTMLVideoElement
+      ? imageElement.videoHeight
+      : imageElement instanceof HTMLImageElement
+        ? imageElement.naturalHeight || imageElement.height
+        : imageElement.height;
+
+  const side = Math.max(1, Math.min(srcW || size, srcH || size));
+  const sx = Math.max(0, Math.floor(((srcW || size) - side) / 2));
+  const sy = Math.max(0, Math.floor(((srcH || size) - side) / 2));
+
+  const canvas = document.createElement("canvas");
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext("2d");
+  if (ctx) {
+    ctx.drawImage(imageElement, sx, sy, side, side, 0, 0, size, size);
+  }
+  return canvas;
+}
+
+/**
+ * Tier 1: Runs CincAI's self-trained 16-class Malaysian Transfer Learning CNN
+ * (15 local ingredients + 16th 'Other' OOD rejection class).
+ */
+export async function runCustomCincaiClassification(
+  model: tf.LayersModel | null,
+  labels: string[],
+  imageElement: HTMLImageElement | HTMLCanvasElement | HTMLVideoElement
+): Promise<CustomCincaiClassificationResult> {
+  if (!model || labels.length === 0) {
+    throw new Error("Custom CincAI CNN model is not loaded.");
+  }
+
+  const tfRuntime = await import("@tensorflow/tfjs");
+  const cropped = centerCropToSquareCanvas(imageElement, 224);
+  const probs = tfRuntime.tidy(() => {
+    const imgTensor = tfRuntime.browser.fromPixels(cropped).toFloat();
+    // Teachable Machine MobileNet normalization: [-1, 1]
+    const normalized = imgTensor.div(127.5).sub(1.0).expandDims(0);
+    const out = model.predict(normalized) as tf.Tensor;
+    return Array.from(out.dataSync());
+  });
+
+  let otherConfidence = 0;
+  const ranked = labels
+    .map((rawLabel, idx) => {
+      const key = rawLabel.trim().toLowerCase();
+      const mapped: CnnProduceItem = CUSTOM_CINCAI_CLASS_MAP[key] || {
+        id: key.replace(/\s+/g, "_"),
+        name: rawLabel,
+        nameMalay: rawLabel,
+        emoji: "🥬",
+        category: "Vegetable",
+        imageNetLabel: rawLabel,
+        indices: [],
+      };
+      const probability = probs[idx] ?? 0;
+      const confidence = Math.round(probability * 100);
+      if (key === "other") {
+        otherConfidence = confidence;
+      }
+      return {
+        name: mapped.name,
+        nameMalay: mapped.nameMalay,
+        emoji: mapped.emoji,
+        confidence,
+        probability,
+        rawLabel: mapped.name,
+        item: mapped,
+      };
+    })
+    .sort((a, b) => b.probability - a.probability);
+
+  const topMatch = ranked[0];
+  const runnerUpConfidence = ranked[1]?.confidence ?? 0;
+  const isOther = topMatch.item.id === "other";
+  const passedGate =
+    !isOther &&
+    otherConfidence < 20 &&
+    topMatch.confidence >= 80 &&
+    topMatch.confidence - runnerUpConfidence >= 20;
+
+  return {
+    topIngredient: topMatch.item,
+    confidence: topMatch.confidence,
+    rawLabel: topMatch.rawLabel,
+    topRankings: ranked.slice(0, 3).map((r) => ({
+      name: r.name,
+      nameMalay: r.nameMalay,
+      emoji: r.emoji,
+      confidence: r.confidence,
+    })),
+    isOther,
+    otherConfidence,
+    passedGate,
+  };
+}
+
