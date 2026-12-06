@@ -12,10 +12,12 @@ export interface OnboardingLiveState {
   activeTab: TourTabId;
   showPopOutCard: boolean;
   pantryCount: number;
+  pantryTotalQty: number;
   mealFlowStep: TourMealStep;
   cookMode: TourCookMode;
   hasOpenRecipe: boolean;
   groceryCount: number;
+  groceryTotalQty: number;
   groceryCheckedCount: number;
 }
 
@@ -31,8 +33,11 @@ interface MicroStep {
   cookMode?: TourCookMode;
   mealStep?: TourMealStep;
   targetId: string | null;
+  fallbackTargetId?: string;
   waitForClick?: boolean;
   allowAllClicks?: boolean;
+  keepRecipeOpen?: boolean;
+  scrollBlock?: ScrollLogicalPosition;
   title: string;
   text: string;
   funFact?: string;
@@ -127,26 +132,48 @@ const ALL_STEPS: MicroStep[] = [
     text: "Ready to see what you can cook? Tap the glowing button to pick your preferred cuisines and kitchen appliances!",
   },
   {
-    id: "s9-cuisine-flow",
-    tag: "Your Turn! 🍳",
+    id: "s9a-cuisines",
+    tag: "Your Turn! 🍜",
     tab: "cook-now",
     mealStep: "cuisines",
-    targetId: null,
+    targetId: "cuisine-next-cta",
     waitForClick: true,
     allowAllClicks: true,
-    title: "Pick Cuisines & Kitchen Tools",
-    text: "Tap your favorite cuisines, hit Next to toggle your appliances (Wok, Air Fryer, Pot, etc.), then tap Generate Recipes!",
+    title: "Step 1: Pick Your Cuisines!",
+    text: "Tap any Malaysian cuisines you feel like eating (Malay, Chinese, Indian, Borneo), then tap the glowing 'Choose Appliance Next' button below!",
   },
   {
-    id: "s10-explore-all",
+    id: "s9b-appliances",
+    tag: "Your Turn! 🍳",
+    tab: "cook-now",
+    mealStep: "appliances",
+    targetId: "appliance-generate-cta",
+    waitForClick: true,
+    allowAllClicks: true,
+    title: "Step 2: Pick Your Kitchen Tools!",
+    text: "Tap the appliances you have on the kitchen illustration (Wok, Pot, Air Fryer, etc.), then tap the glowing 'View Matched Recipes' button!",
+  },
+  {
+    id: "s10a-my-kitchen-empty",
+    tag: "Cook · My Kitchen Match",
+    tab: "cook-now",
+    cookMode: "ingredients-to-meals",
+    mealStep: "recipes",
+    targetId: "cook-empty-state",
+    fallbackTargetId: "cook-mode-switch",
+    title: "Why Is 'My Kitchen' Empty?",
+    text: "My Kitchen Match only shows dishes where you already own at least 75% of the ingredients. Because we don't have enough ingredients in our Pantry yet, it's empty — scan more items to unlock ready-to-cook matches!",
+  },
+  {
+    id: "s10b-explore-all",
     tag: "Your Turn! 🧭",
     tab: "cook-now",
     cookMode: "ingredients-to-meals",
     mealStep: "recipes",
     targetId: "cook-explore-btn",
     waitForClick: true,
-    title: "0 Matches? Tap 'Explore All'!",
-    text: "My Kitchen Match only shows dishes where you own ≥75% of ingredients. With 1 item, tap Explore All to unlock all 250 dishes!",
+    title: "Tap 'Explore All' to Browse 250 Dishes!",
+    text: "Don't have enough ingredients yet? Tap the glowing 'Explore All' tab to browse all 250 authentic Malaysian recipes anytime!",
     funFact: "✨ Fun fact: 0% AI-generated — 100% real local recipes from Malaysian creators!",
   },
   {
@@ -188,9 +215,10 @@ const ALL_STEPS: MicroStep[] = [
     cookMode: "meals-to-ingredients",
     mealStep: "recipes",
     targetId: "recipe-first-card",
+    scrollBlock: "start",
     waitForClick: true,
-    title: "Open a Recipe & Try Auto-Deduct!",
-    text: "Tap 'Stock Demo Dish' to add its ingredients so it hits 100% Ready, then tap the highlighted dish to cook & auto-deduct on Finish!",
+    title: "Tap the Recipe Card to Open It!",
+    text: "Optional: tap 'Stock Demo Dish' first to hit 100% Ready — then tap directly on the glowing recipe card to pop it open!",
     helperAction: "demo-dish",
   },
   {
@@ -200,8 +228,9 @@ const ALL_STEPS: MicroStep[] = [
     cookMode: "meals-to-ingredients",
     mealStep: "recipes",
     targetId: "recipe-shop-missing",
+    keepRecipeOpen: true,
     title: "Shop Missing or Start Cooking",
-    text: "Missing items? Tap Shop Missing to export only what you lack to Grocery. Ready now? Tap Start Cooking → Finish to deduct Pantry stock!",
+    text: "Missing items? Tap Shop Missing to export only what you lack to Grocery. Ready now? Tap Start Cooking → Finish to auto-deduct Pantry stock!",
   },
   {
     id: "s16-grocery-add",
@@ -264,11 +293,14 @@ const FLOW_MAP: Record<OnboardingFlowId, string[]> = {
     "s6-pantry-item",
     "s7-pantry-controls",
     "s8-generate-btn",
-    "s9-cuisine-flow",
-    "s10-explore-all",
+    "s9a-cuisines",
+    "s9b-appliances",
+    "s10a-my-kitchen-empty",
+    "s10b-explore-all",
     "s12-cook-filters",
     "s13-stat-grid",
     "s14-open-recipe",
+    "s15-shop-missing",
     "s19-sources",
     "s20-theme-finale",
   ],
@@ -291,7 +323,14 @@ interface OnboardingSpotlightProps {
   containerRef: React.RefObject<HTMLDivElement | null>;
   themeId: ThemeId;
   liveState: OnboardingLiveState;
-  onNavigateStep: (tab: TourTabId, cookMode?: TourCookMode, mealStep?: TourMealStep) => void;
+  onPrepareTourStart: () => void;
+  onNavigateStep: (
+    tab: TourTabId,
+    cookMode?: TourCookMode,
+    mealStep?: TourMealStep,
+    keepRecipeOpen?: boolean
+  ) => void;
+  onOpenFirstRecipe: () => void;
   onTriggerDemoBanana: () => void;
   onStockDemoDish: () => void;
   onAddDemoGroceryItem: () => void;
@@ -303,13 +342,15 @@ interface OnboardingSpotlightProps {
   }) => void;
 }
 
-const STEP_PAUSE_MS = 1350;
+const STEP_PAUSE_MS = 1200;
 
 export default function OnboardingSpotlight({
   containerRef,
   themeId,
   liveState,
+  onPrepareTourStart,
   onNavigateStep,
+  onOpenFirstRecipe,
   onTriggerDemoBanana,
   onStockDemoDish,
   onAddDemoGroceryItem,
@@ -341,7 +382,9 @@ export default function OnboardingSpotlight({
   const transitionLockRef = useRef<boolean>(false);
   const baselineRef = useRef({
     pantryCount: liveState.pantryCount,
+    pantryTotalQty: liveState.pantryTotalQty,
     groceryCount: liveState.groceryCount,
+    groceryTotalQty: liveState.groceryTotalQty,
     groceryCheckedCount: liveState.groceryCheckedCount,
   });
 
@@ -369,7 +412,7 @@ export default function OnboardingSpotlight({
     .filter((s): s is MicroStep => Boolean(s));
   const currentStep = stage === "tour" ? activeSteps[stepIdx] ?? null : null;
 
-  // Calm 1.35s un-greyed transition between steps so the user can see the real screen & animations settle!
+  // Calm 1.2s un-greyed transition between steps so the user can see the real screen & animations settle!
   const transitionToStep = useCallback(
     (nextIdx: number, stepsList: MicroStep[], pauseMs = STEP_PAUSE_MS) => {
       const nextStep = stepsList[nextIdx];
@@ -382,19 +425,28 @@ export default function OnboardingSpotlight({
       setStepIdx(nextIdx);
 
       // Navigate immediately while screen is 100% clear & un-greyed
-      onNavigateStep(nextStep.tab, nextStep.cookMode, nextStep.mealStep);
+      onNavigateStep(nextStep.tab, nextStep.cookMode, nextStep.mealStep, nextStep.keepRecipeOpen);
 
       transitionTimerRef.current = setTimeout(() => {
         baselineRef.current = {
           pantryCount: liveState.pantryCount,
+          pantryTotalQty: liveState.pantryTotalQty,
           groceryCount: liveState.groceryCount,
+          groceryTotalQty: liveState.groceryTotalQty,
           groceryCheckedCount: liveState.groceryCheckedCount,
         };
         transitionLockRef.current = false;
         setIsTransitioning(false);
       }, pauseMs);
     },
-    [liveState.groceryCheckedCount, liveState.groceryCount, liveState.pantryCount, onNavigateStep]
+    [
+      liveState.groceryCheckedCount,
+      liveState.groceryCount,
+      liveState.groceryTotalQty,
+      liveState.pantryCount,
+      liveState.pantryTotalQty,
+      onNavigateStep,
+    ]
   );
 
   // Sync baseline whenever transition finishes
@@ -402,14 +454,16 @@ export default function OnboardingSpotlight({
     if (!isTransitioning && currentStep) {
       baselineRef.current = {
         pantryCount: liveState.pantryCount,
+        pantryTotalQty: liveState.pantryTotalQty,
         groceryCount: liveState.groceryCount,
+        groceryTotalQty: liveState.groceryTotalQty,
         groceryCheckedCount: liveState.groceryCheckedCount,
       };
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isTransitioning, currentStep?.id]);
 
-  // Auto-advance strictly when NOT transitioning (eliminates double-advance & jump-to-Cook bug!)
+  // Auto-advance strictly when NOT transitioning (replay-safe via totalQty + step detection!)
   useEffect(() => {
     if (!currentStep || !currentStep.waitForClick || isTransitioning || transitionLockRef.current) {
       return;
@@ -421,49 +475,58 @@ export default function OnboardingSpotlight({
       }
     };
 
+    const pantryAdded =
+      liveState.pantryCount > baselineRef.current.pantryCount ||
+      liveState.pantryTotalQty > baselineRef.current.pantryTotalQty;
+    const groceryAdded =
+      liveState.groceryCount > baselineRef.current.groceryCount ||
+      liveState.groceryTotalQty > baselineRef.current.groceryTotalQty;
+
     if (currentStep.id === "s3-do-scan" && liveState.showPopOutCard) {
       advance(1100);
     } else if (
       currentStep.id === "s5-add-pantry" &&
-      liveState.pantryCount > baselineRef.current.pantryCount &&
+      pantryAdded &&
       !liveState.showPopOutCard
     ) {
-      // Wait 1.5s so the fly-to-Pantry docking animation finishes cleanly!
-      advance(1500);
+      advance(STEP_PAUSE_MS);
     } else if (
       currentStep.id === "s8-generate-btn" &&
       liveState.activeTab === "cook-now" &&
       (liveState.mealFlowStep === "cuisines" || liveState.mealFlowStep === "appliances")
     ) {
-      advance(1200);
+      advance(STEP_PAUSE_MS);
     } else if (
-      currentStep.id === "s9-cuisine-flow" &&
+      currentStep.id === "s9a-cuisines" &&
+      liveState.activeTab === "cook-now" &&
+      (liveState.mealFlowStep === "appliances" || liveState.mealFlowStep === "recipes")
+    ) {
+      advance(STEP_PAUSE_MS);
+    } else if (
+      currentStep.id === "s9b-appliances" &&
       liveState.activeTab === "cook-now" &&
       liveState.mealFlowStep === "recipes"
     ) {
-      advance(1350);
+      advance(STEP_PAUSE_MS);
     } else if (
-      currentStep.id === "s10-explore-all" &&
+      currentStep.id === "s10b-explore-all" &&
       liveState.cookMode === "meals-to-ingredients"
     ) {
-      advance(1100);
+      advance(STEP_PAUSE_MS);
     } else if (currentStep.id === "s14-open-recipe" && liveState.hasOpenRecipe) {
-      advance(1100);
-    } else if (
-      currentStep.id === "s16-grocery-add" &&
-      liveState.groceryCount > baselineRef.current.groceryCount
-    ) {
-      advance(1100);
+      advance(STEP_PAUSE_MS);
+    } else if (currentStep.id === "s16-grocery-add" && groceryAdded) {
+      advance(STEP_PAUSE_MS);
     } else if (
       currentStep.id === "s17-grocery-check" &&
       liveState.groceryCheckedCount > baselineRef.current.groceryCheckedCount
     ) {
-      advance(1100);
+      advance(STEP_PAUSE_MS);
     } else if (
       currentStep.id === "s18-grocery-restock" &&
-      liveState.pantryCount > baselineRef.current.pantryCount
+      (pantryAdded || liveState.groceryCheckedCount < baselineRef.current.groceryCheckedCount)
     ) {
-      advance(1450);
+      advance(STEP_PAUSE_MS);
     }
   }, [currentStep, isTransitioning, liveState, stepIdx, activeSteps, transitionToStep]);
 
@@ -481,9 +544,14 @@ export default function OnboardingSpotlight({
       const cRect = container.getBoundingClientRect();
       setContainerSize({ width: cRect.width, height: cRect.height });
 
-      const target = container.querySelector(
+      let target = container.querySelector(
         `[data-tour="${currentStep.targetId}"]`
       ) as HTMLElement | null;
+      if (!target && currentStep.fallbackTargetId) {
+        target = container.querySelector(
+          `[data-tour="${currentStep.fallbackTargetId}"]`
+        ) as HTMLElement | null;
+      }
       if (!target) {
         setTargetRect(null);
         return;
@@ -504,7 +572,11 @@ export default function OnboardingSpotlight({
 
       if (!scrolledOnce) {
         scrolledOnce = true;
-        target.scrollIntoView({ behavior: "smooth", block: "center", inline: "nearest" });
+        target.scrollIntoView({
+          behavior: "smooth",
+          block: currentStep.scrollBlock ?? "center",
+          inline: "nearest",
+        });
       }
 
       const pad = 6;
@@ -516,7 +588,7 @@ export default function OnboardingSpotlight({
     };
 
     measure();
-    const interval = setInterval(measure, 180);
+    const interval = setInterval(measure, 160);
     window.addEventListener("resize", measure);
     window.addEventListener("scroll", measure, true);
     return () => {
@@ -527,6 +599,7 @@ export default function OnboardingSpotlight({
   }, [currentStep, isTransitioning, containerRef]);
 
   const startFlow = (flow: OnboardingFlowId) => {
+    onPrepareTourStart();
     const nextIds = FLOW_MAP[flow];
     const nextSteps = nextIds
       .map((id) => ALL_STEPS.find((s) => s.id === id))
@@ -538,6 +611,9 @@ export default function OnboardingSpotlight({
   };
 
   const handleNext = () => {
+    if (currentStep?.id === "s14-open-recipe" && !liveState.hasOpenRecipe) {
+      onOpenFirstRecipe();
+    }
     if (stepIdx < activeSteps.length - 1) {
       transitionToStep(stepIdx + 1, activeSteps, STEP_PAUSE_MS);
     } else {
@@ -564,7 +640,7 @@ export default function OnboardingSpotlight({
         aria-modal="true"
         aria-label="CincAI Onboarding"
       >
-        <div className="w-full sm:max-w-[440px] bg-[var(--zw-bg)] rounded-t-[32px] sm:rounded-[32px] neo-raised px-5 pt-4 pb-6 flex flex-col gap-3.5 shadow-2xl animate-modal-sheet-bounce-in max-h-[92vh] overflow-y-auto no-scrollbar">
+        <div className="w-full sm:max-w-[480px] bg-[var(--zw-bg)] rounded-t-[34px] sm:rounded-[34px] neo-raised px-5 pt-4 pb-6 flex flex-col gap-3.5 shadow-2xl animate-modal-sheet-bounce-in max-h-[94vh] overflow-y-auto no-scrollbar">
           <div className="w-10 h-1 neo-sunken rounded-full mx-auto sm:hidden" />
 
           {/* Mascot Header */}
@@ -641,24 +717,24 @@ export default function OnboardingSpotlight({
             </span>
           </div>
 
-          {/* 2x2 BIG SQUARE GRID MENU (1. Full Tour, 2. Have Ingr., 3. Know Craving, 4. Skip) */}
-          <div data-testid="onboarding-2x2-grid" className="grid grid-cols-2 gap-2.5">
+          {/* EVEN BIGGER 2x2 SQUARE GRID MENU (1. Full Tour, 2. Have Ingr., 3. Know Craving, 4. Skip) */}
+          <div data-testid="onboarding-2x2-grid" className="grid grid-cols-2 gap-3.5">
             <button
               data-testid="onboarding-flow-full"
               onClick={() => startFlow("full-tour")}
-              className="min-h-[112px] p-3.5 rounded-2xl text-white text-left flex flex-col justify-between gap-2 active:scale-[0.97] transition-all cursor-pointer shadow-md"
+              className="min-h-[148px] sm:min-h-[160px] p-4 rounded-[24px] text-white text-left flex flex-col justify-between gap-3 active:scale-[0.97] transition-all cursor-pointer shadow-lg"
               style={{ backgroundColor: palette.primaryBg }}
               type="button"
             >
               <div className="flex items-center justify-between w-full">
-                <span className="w-9 h-9 rounded-xl bg-white/15 flex items-center justify-center text-xl">🚀</span>
-                <span className="px-1.5 py-0.5 rounded-full bg-white/20 text-[8.5px] font-black uppercase">
+                <span className="w-12 h-12 rounded-2xl bg-white/15 flex items-center justify-center text-2xl">🚀</span>
+                <span className="px-2 py-0.5 rounded-full bg-white/20 text-[9px] font-black uppercase">
                   Best
                 </span>
               </div>
               <div>
-                <div className="text-xs font-black leading-tight">1. Full Tour</div>
-                <div className="text-[10px] text-white/85 leading-snug mt-0.5">
+                <div className="text-[13.5px] font-black leading-tight">1. Full Tour</div>
+                <div className="text-[11px] text-white/85 leading-snug mt-1">
                   Scan, Pantry, Cook &amp; Grocery
                 </div>
               </div>
@@ -667,15 +743,15 @@ export default function OnboardingSpotlight({
             <button
               data-testid="onboarding-flow-dont-know"
               onClick={() => startFlow("dont-know")}
-              className="min-h-[112px] p-3.5 rounded-2xl neo-raised-sm text-left flex flex-col justify-between gap-2 active:scale-[0.97] transition-all cursor-pointer"
+              className="min-h-[148px] sm:min-h-[160px] p-4 rounded-[24px] neo-raised-sm text-left flex flex-col justify-between gap-3 active:scale-[0.97] transition-all cursor-pointer"
               type="button"
             >
-              <span className="w-9 h-9 rounded-xl neo-sunken flex items-center justify-center text-xl">🥬</span>
+              <span className="w-12 h-12 rounded-2xl neo-sunken flex items-center justify-center text-2xl">🥬</span>
               <div>
-                <div className="text-xs font-extrabold text-foreground leading-tight">
+                <div className="text-[13.5px] font-black text-foreground leading-tight">
                   2. Have Ingredients
                 </div>
-                <div className="text-[10px] text-muted leading-snug mt-0.5">
+                <div className="text-[11px] text-muted leading-snug mt-1">
                   Don&apos;t know what to cook
                 </div>
               </div>
@@ -684,15 +760,15 @@ export default function OnboardingSpotlight({
             <button
               data-testid="onboarding-flow-know-craving"
               onClick={() => startFlow("know-craving")}
-              className="min-h-[112px] p-3.5 rounded-2xl neo-raised-sm text-left flex flex-col justify-between gap-2 active:scale-[0.97] transition-all cursor-pointer"
+              className="min-h-[148px] sm:min-h-[160px] p-4 rounded-[24px] neo-raised-sm text-left flex flex-col justify-between gap-3 active:scale-[0.97] transition-all cursor-pointer"
               type="button"
             >
-              <span className="w-9 h-9 rounded-xl neo-sunken flex items-center justify-center text-xl">🍜</span>
+              <span className="w-12 h-12 rounded-2xl neo-sunken flex items-center justify-center text-2xl">🍜</span>
               <div>
-                <div className="text-xs font-extrabold text-foreground leading-tight">
+                <div className="text-[13.5px] font-black text-foreground leading-tight">
                   3. Know What to Cook
                 </div>
-                <div className="text-[10px] text-muted leading-snug mt-0.5">
+                <div className="text-[11px] text-muted leading-snug mt-1">
                   Explore 250 dishes &amp; shop
                 </div>
               </div>
@@ -701,15 +777,15 @@ export default function OnboardingSpotlight({
             <button
               data-testid="onboarding-flow-skip"
               onClick={() => onComplete()}
-              className="min-h-[112px] p-3.5 rounded-2xl neo-sunken text-left flex flex-col justify-between gap-2 active:scale-[0.97] transition-all cursor-pointer hover:bg-black/5"
+              className="min-h-[148px] sm:min-h-[160px] p-4 rounded-[24px] neo-sunken text-left flex flex-col justify-between gap-3 active:scale-[0.97] transition-all cursor-pointer hover:bg-black/5"
               type="button"
             >
-              <span className="w-9 h-9 rounded-xl bg-white/70 flex items-center justify-center text-xl">👋</span>
+              <span className="w-12 h-12 rounded-2xl bg-white/75 flex items-center justify-center text-2xl">👋</span>
               <div>
-                <div className="text-xs font-extrabold text-foreground leading-tight">
+                <div className="text-[13.5px] font-black text-foreground leading-tight">
                   4. Skip Tour
                 </div>
-                <div className="text-[10px] text-muted leading-snug mt-0.5">
+                <div className="text-[11px] text-muted leading-snug mt-1">
                   Explore CincAI freely
                 </div>
               </div>
@@ -721,19 +797,19 @@ export default function OnboardingSpotlight({
   }
 
   // =========================================================================
-  // CALM UN-GREYED BREATHING PAUSE BETWEEN STEPS (1.35s — Screen 100% Clear!)
+  // CALM UN-GREYED BREATHING PAUSE BETWEEN STEPS (1.2s — Screen 100% Clear!)
   // =========================================================================
   if (isTransitioning) {
     return null;
   }
 
   // =========================================================================
-  // ACTIVE TOUR: ULTRA-LIGHT 28% 4-PANEL HOLE-PUNCH + HIGH-CONTRAST M1 RIBBON
+  // ACTIVE TOUR: ULTRA-LIGHT 28% 4-PANEL HOLE-PUNCH + STRICT CLICK ISOLATION
   // =========================================================================
   const isCenteredCard =
     !targetRect || currentStep.isSourcesCard || currentStep.isThemeFinale;
   const placeCoachAbove =
-    targetRect !== null && targetRect.top + targetRect.height / 2 > containerSize.height * 0.52;
+    targetRect !== null && targetRect.top + targetRect.height / 2 > containerSize.height * 0.46;
   const progressPct = Math.round(((stepIdx + 1) / Math.max(1, activeSteps.length)) * 100);
 
   return (
@@ -741,7 +817,7 @@ export default function OnboardingSpotlight({
       data-testid="onboarding-v2-overlay"
       className="absolute inset-0 z-[65] pointer-events-none overflow-hidden"
     >
-      {/* Ultra-Light 28% 4-Panel Hole-Punch Scrim (Entire screen stays clearly visible!) */}
+      {/* Ultra-Light 28% 4-Panel Hole-Punch Scrim + Strict Click Isolation */}
       {targetRect && !currentStep.allowAllClicks && !currentStep.isSourcesCard && !currentStep.isThemeFinale ? (
         <>
           <div
@@ -768,6 +844,19 @@ export default function OnboardingSpotlight({
               height: `${targetRect.height}px`,
             }}
           />
+          {/* On "Next" (informational) steps, block clicks inside the hole too so ONLY Next/Back/Exit work! */}
+          {!currentStep.waitForClick && (
+            <div
+              data-testid="spotlight-click-blocker"
+              className="absolute bg-transparent pointer-events-auto"
+              style={{
+                top: `${targetRect.top}px`,
+                left: `${targetRect.left}px`,
+                width: `${targetRect.width}px`,
+                height: `${targetRect.height}px`,
+              }}
+            />
+          )}
           <div
             data-testid="spotlight-hole"
             className="absolute rounded-2xl pointer-events-none transition-all duration-200 border-[2.5px] border-emerald-500"
@@ -780,6 +869,19 @@ export default function OnboardingSpotlight({
             }}
           />
         </>
+      ) : targetRect && currentStep.allowAllClicks ? (
+        /* Cuisine & Appliance Selection: allow tapping cards freely while glowing the bottom Next/Generate CTA! */
+        <div
+          data-testid="spotlight-hole"
+          className="absolute rounded-2xl pointer-events-none transition-all duration-200 border-[3px] border-emerald-400 animate-pulse"
+          style={{
+            top: `${targetRect.top}px`,
+            left: `${targetRect.left}px`,
+            width: `${targetRect.width}px`,
+            height: `${targetRect.height}px`,
+            boxShadow: "0 0 0 5px rgba(16, 185, 129, 0.42), 0 0 26px rgba(16, 185, 129, 0.55)",
+          }}
+        />
       ) : !currentStep.allowAllClicks ? (
         <div className="absolute inset-0 bg-slate-950/35 backdrop-blur-[1.5px] pointer-events-auto" />
       ) : null}

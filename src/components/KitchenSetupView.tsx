@@ -287,7 +287,7 @@ export default function KitchenSetupView({
 
       {/* 3. Bottom CTA Button */}
       <footer className="bottom-cta-wrap">
-        <button className="cta-button" onClick={onViewRecipes} id="step2-cta" type="button">
+        <button className="cta-button" data-tour="appliance-generate-cta" onClick={onViewRecipes} id="step2-cta" type="button">
           <span>View Matched Recipes</span>
           <span className="material-symbols-outlined" style={{ fontSize: "18px" }}>arrow_forward</span>
         </button>

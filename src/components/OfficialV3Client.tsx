@@ -153,8 +153,10 @@ export default function OfficialV3Client() {
   }, []);
 
   const handleOnboardingNavigate = useCallback(
-    (tab: TourTabId, cookMode?: TourCookMode, mealStep?: TourMealStep) => {
-      setSelectedRecipeForDetail(null);
+    (tab: TourTabId, cookMode?: TourCookMode, mealStep?: TourMealStep, keepRecipeOpen?: boolean) => {
+      if (!keepRecipeOpen) {
+        setSelectedRecipeForDetail(null);
+      }
       if (tab === "cook-now") {
         if (mealStep === "cuisines" || mealStep === "appliances") {
           setMealFlowStep(mealStep);
@@ -174,6 +176,27 @@ export default function OfficialV3Client() {
     },
     [cuisinesState, appliancesState]
   );
+
+  const handlePrepareTourStart = useCallback(() => {
+    setShowPopOutCard(false);
+    setSelectedRecipeForDetail(null);
+    setIsManualModalOpen(false);
+    setIsBarcodeModalOpen(false);
+    setIsBatchReviewOpen(false);
+    setIsThemeModalOpen(false);
+    setSelectedCat("all");
+    setSearchQuery("");
+  }, []);
+
+  const handleOpenFirstRecipeForTour = useCallback(() => {
+    const snap =
+      generatedSnapshot ??
+      buildGeneratedRecipeSnapshot(cuisinesState, appliancesState, getPantryItems(), 75);
+    const first = snap.allExploreScored[0];
+    if (first) {
+      setSelectedRecipeForDetail(first);
+    }
+  }, [generatedSnapshot, cuisinesState, appliancesState]);
 
   const handleOnboardingComplete = useCallback(
     (options?: {
@@ -3913,13 +3936,17 @@ export default function OfficialV3Client() {
               activeTab,
               showPopOutCard,
               pantryCount: cards.length,
+              pantryTotalQty: cards.reduce((sum, c) => sum + Number(c.quantity || 0), 0),
               mealFlowStep,
               cookMode: currentCookMode,
               hasOpenRecipe: Boolean(selectedRecipeForDetail),
               groceryCount: groceryItems.length,
+              groceryTotalQty: groceryItems.reduce((sum, g) => sum + Number(g.quantity || 0), 0),
               groceryCheckedCount: groceryItems.filter((g) => g.checked).length,
             }}
+            onPrepareTourStart={handlePrepareTourStart}
             onNavigateStep={handleOnboardingNavigate}
+            onOpenFirstRecipe={handleOpenFirstRecipeForTour}
             onTriggerDemoBanana={handleTriggerDemoBananaScan}
             onStockDemoDish={handleStockDemoDish}
             onAddDemoGroceryItem={handleAddDemoGroceryItem}

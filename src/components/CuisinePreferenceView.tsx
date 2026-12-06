@@ -217,7 +217,7 @@ export default function CuisinePreferenceView({
 
       {/* 3. Bottom CTA Button ("Choose Appliance Next" thats all) */}
       <footer className="bottom-cta-wrap">
-        <button className="cta-button" onClick={onNext} id="cta-button" type="button">
+        <button className="cta-button" data-tour="cuisine-next-cta" onClick={onNext} id="cta-button" type="button">
           <span>Choose Appliance Next</span>
           <span className="material-symbols-outlined" style={{ fontSize: "18px" }}>arrow_forward</span>
         </button>

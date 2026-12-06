@@ -656,7 +656,10 @@ function RecipeMatchesView({
         {/* Matched Recipe Cards (1 col on phone, 2 cols on tablet/desktop) */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5 pb-2">
           {displayedRecipes.length === 0 ? (
-            <div className="rounded-2xl p-5 neo-sunken text-center flex flex-col items-center gap-2.5">
+            <div
+              data-tour="cook-empty-state"
+              className="rounded-2xl p-5 neo-sunken text-center flex flex-col items-center gap-2.5"
+            >
               <span className="material-symbols-outlined text-3xl text-[#64748B]">
                 soup_kitchen
               </span>

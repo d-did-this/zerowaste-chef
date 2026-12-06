@@ -830,7 +830,11 @@ export default function GroceryRestockView({
                     }`}
                   >
                     <button
-                      data-tour={orderedItems[0]?.id === item.id ? "grocery-first-checkbox" : undefined}
+                      data-tour={
+                        (orderedItems.find((x) => !x.checked) ?? orderedItems[0])?.id === item.id
+                          ? "grocery-first-checkbox"
+                          : undefined
+                      }
                       onClick={() => handleToggleItemAnimated(item)}
                       className={`w-[22px] h-[22px] rounded-full shrink-0 mt-0.5 flex items-center justify-center transition-all duration-300 cursor-pointer ${
                         showCrossedVisual
