@@ -625,83 +625,92 @@ export default function GroceryRestockView({
 
         {/* Custom Item Creation Card */}
         {isAddingCustom && (
-          <form
-            onSubmit={handleCreateCustomItem}
-            className="w-full neo-raised rounded-2xl p-3.5 flex flex-col gap-2.5 animate-pop-up shrink-0"
+          <div
+            data-testid="add-custom-grocery-backdrop"
+            onClick={() => setIsAddingCustom(false)}
+            className="fixed inset-0 z-[70] bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4 animate-modal-backdrop-in"
           >
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-extrabold text-[#004730] flex items-center gap-1.5">
-                <span className="material-symbols-outlined text-sm">add_shopping_cart</span>
-                <span>Add Custom Item to Buy</span>
-              </span>
-              <button
-                onClick={() => setIsAddingCustom(false)}
-                className="w-6 h-6 rounded-full neo-raised-sm flex items-center justify-center text-muted cursor-pointer"
-                type="button"
-              >
-                <span className="material-symbols-outlined text-xs">close</span>
-              </button>
-            </div>
-
-            <input
-              type="text"
-              placeholder="Item name (e.g. Coconut Milk, Garlic)..."
-              value={newName}
-              onChange={(e) => setNewName(e.target.value)}
-              className="w-full neo-sunken rounded-xl px-3 py-2 text-xs font-bold text-foreground placeholder:text-muted/60 outline-none"
-              autoFocus
-            />
-
-            <div className="grid grid-cols-2 gap-2">
-              <div className="flex items-center gap-1 neo-sunken rounded-xl px-2 py-1">
-                <span className="text-[10px] font-bold text-muted pl-1">Qty</span>
-                <input
-                  type="number"
-                  step="any"
-                  min="0.25"
-                  value={newQty}
-                  onChange={(e) => setNewQty(e.target.value)}
-                  className="w-full bg-transparent text-xs font-extrabold text-center text-foreground outline-none py-1"
-                />
+            <form
+              onSubmit={handleCreateCustomItem}
+              onClick={(e) => e.stopPropagation()}
+              className="w-full max-w-[440px] bg-[var(--zw-bg)] neo-raised rounded-3xl p-4 flex flex-col gap-3 animate-pop-up shadow-2xl border border-white/40"
+            >
+              <div className="flex items-center justify-between">
+                <span className="text-sm font-extrabold text-[#004730] flex items-center gap-2">
+                  <span className="w-8 h-8 rounded-xl neo-sunken flex items-center justify-center text-[#004730]">
+                    <span className="material-symbols-outlined text-base">add_shopping_cart</span>
+                  </span>
+                  <span>Add Custom Item to Buy</span>
+                </span>
+                <button
+                  onClick={() => setIsAddingCustom(false)}
+                  className="w-7 h-7 rounded-full neo-raised-sm flex items-center justify-center text-muted hover:text-foreground cursor-pointer"
+                  type="button"
+                >
+                  <span className="material-symbols-outlined text-sm">close</span>
+                </button>
               </div>
 
-              <select
-                value={newUnit}
-                onChange={(e) => setNewUnit(e.target.value)}
-                className="neo-sunken rounded-xl px-2.5 py-1.5 text-xs font-extrabold text-[#004730] outline-none cursor-pointer"
-              >
-                {GROCERY_UNITS.map((u) => (
-                  <option key={u} value={u}>
-                    {u}
-                  </option>
-                ))}
-              </select>
-            </div>
+              <input
+                type="text"
+                placeholder="Item name (e.g. Coconut Milk, Garlic)..."
+                value={newName}
+                onChange={(e) => setNewName(e.target.value)}
+                className="w-full neo-sunken rounded-2xl px-3.5 py-2.5 text-xs font-bold text-foreground placeholder:text-muted/60 outline-none"
+                autoFocus
+              />
 
-            <input
-              type="text"
-              placeholder="Note / Recipe (optional, e.g. Weekly Restock)"
-              value={newNote}
-              onChange={(e) => setNewNote(e.target.value)}
-              className="w-full neo-sunken rounded-xl px-3 py-1.5 text-[11px] font-semibold text-foreground placeholder:text-muted/60 outline-none"
-            />
+              <div className="grid grid-cols-2 gap-2.5">
+                <div className="flex items-center gap-1 neo-sunken rounded-2xl px-2.5 py-1.5">
+                  <span className="text-[10px] font-bold text-muted pl-1">Qty</span>
+                  <input
+                    type="number"
+                    step="any"
+                    min="0.25"
+                    value={newQty}
+                    onChange={(e) => setNewQty(e.target.value)}
+                    className="w-full bg-transparent text-xs font-extrabold text-center text-foreground outline-none py-1"
+                  />
+                </div>
 
-            <div className="flex items-center justify-end gap-2 pt-0.5">
-              <button
-                onClick={() => setIsAddingCustom(false)}
-                className="px-3 py-1.5 rounded-xl neo-button text-[11px] font-bold text-muted cursor-pointer"
-                type="button"
-              >
-                Cancel
-              </button>
-              <button
-                type="submit"
-                className="px-4 py-1.5 rounded-xl bg-[#004730] text-white text-[11px] font-extrabold shadow-xs active:scale-95 transition-all cursor-pointer"
-              >
-                Add to List
-              </button>
-            </div>
-          </form>
+                <select
+                  value={newUnit}
+                  onChange={(e) => setNewUnit(e.target.value)}
+                  className="neo-sunken rounded-2xl px-3 py-2 text-xs font-extrabold text-[#004730] outline-none cursor-pointer"
+                >
+                  {GROCERY_UNITS.map((u) => (
+                    <option key={u} value={u}>
+                      {u}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <input
+                type="text"
+                placeholder="Note / Recipe (optional, e.g. Weekly Restock)"
+                value={newNote}
+                onChange={(e) => setNewNote(e.target.value)}
+                className="w-full neo-sunken rounded-2xl px-3.5 py-2 text-xs font-semibold text-foreground placeholder:text-muted/60 outline-none"
+              />
+
+              <div className="flex items-center justify-end gap-2 pt-1">
+                <button
+                  onClick={() => setIsAddingCustom(false)}
+                  className="px-4 py-2 rounded-xl neo-button text-xs font-bold text-muted cursor-pointer"
+                  type="button"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="px-5 py-2 rounded-xl bg-[#004730] text-white text-xs font-extrabold shadow-md active:scale-95 transition-all cursor-pointer"
+                >
+                  Add to List
+                </button>
+              </div>
+            </form>
+          </div>
         )}
 
         {/* Grocery List Items */}

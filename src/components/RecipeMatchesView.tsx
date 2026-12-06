@@ -743,14 +743,6 @@ function RecipeMatchesView({
                         >
                           {r.cuisineLabel}
                         </span>
-                        {hasPantry && (
-                          <span
-                            className="px-2 py-0.5 rounded-full text-[9px] font-extrabold"
-                            style={{ backgroundColor: readinessColors.bg, color: readinessColors.text }}
-                          >
-                            {pct}% Ready
-                          </span>
-                        )}
                         {hasPantry && r.fuzzyReadiness && (
                           <span
                             data-testid="fuzzy-readiness-badge"
@@ -827,14 +819,11 @@ function RecipeMatchesView({
                         className="w-[42px] h-[42px] rounded-[11px] bg-[#0F766E] text-white flex flex-col items-center justify-center shadow-sm"
                         title={`${pct}% of core ingredients ready in your Digital Pantry`}
                       >
-                        <span className="text-[12.5px] font-extrabold leading-none">
-                          {pct}%
+                        <span className="text-[13px] font-extrabold leading-none">
+                          {pct}
                         </span>
                         <span className="text-[6.5px] font-extrabold uppercase tracking-[0.03em] mt-[2px] leading-none">
-                          Pantry
-                        </span>
-                        <span className="text-[5.5px] font-bold uppercase text-white/85 mt-[1px] leading-none">
-                          Ready
+                          % Ready
                         </span>
                       </div>
                     </div>

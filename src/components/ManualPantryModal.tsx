@@ -367,7 +367,7 @@ export default function ManualPantryModal({
             </footer>
           </div>
         ) : (
-          /* Mode B: Type Custom Form */
+          /* Mode B: Type Custom Form (Clean, Centered, Modern Card Layout) */
           <form
             key="manual-custom"
             onSubmit={handleSubmitCustom}
@@ -375,42 +375,63 @@ export default function ManualPantryModal({
               hasSwitchedMode ? "animate-slide-in-right" : ""
             }`}
           >
-            <div className="flex flex-col gap-3 pt-1">
-              {/* Ingredient Name & Local Name */}
-              <div className="flex flex-col gap-1.5">
-                <label className="text-[10.5px] font-extrabold uppercase tracking-wider text-muted px-1">
-                  Ingredient Name *
-                </label>
-                <input
-                  type="text"
-                  required
-                  placeholder="e.g. Coconut Milk, Tempeh, Beef..."
-                  value={customName}
-                  onChange={(e) => setCustomName(e.target.value)}
-                  className="w-full neo-sunken rounded-2xl px-3.5 py-2.5 text-xs font-bold text-foreground placeholder:text-muted/60 outline-none"
-                  autoFocus
-                />
+            <div className="w-full max-w-[540px] mx-auto flex flex-col gap-3.5 pt-2">
+              {/* Compact Live Item Preview Header */}
+              <div className="rounded-2xl neo-raised-sm p-3 flex items-center gap-3">
+                <div className="w-12 h-12 rounded-2xl neo-sunken flex items-center justify-center text-2xl shrink-0">
+                  {customEmoji}
+                </div>
+                <div className="flex-1 min-w-0">
+                  <div className="text-sm font-extrabold text-foreground truncate">
+                    {customName.trim() || "New Pantry Ingredient"}
+                  </div>
+                  <div className="text-[11px] font-semibold text-[#006948] truncate">
+                    {customCat} &bull; {customQty} {customUnit}
+                    {customMalay.trim() ? ` · ${customMalay.trim()}` : ""}
+                  </div>
+                </div>
               </div>
 
-              <div className="flex flex-col gap-1.5">
-                <label className="text-[10.5px] font-extrabold uppercase tracking-wider text-muted px-1">
-                  Local / Malay Name (Optional)
-                </label>
-                <input
-                  type="text"
-                  placeholder="e.g. Santan Kelapa..."
-                  value={customMalay}
-                  onChange={(e) => setCustomMalay(e.target.value)}
-                  className="w-full neo-sunken rounded-2xl px-3.5 py-2 text-xs font-semibold text-foreground placeholder:text-muted/60 outline-none"
-                />
+              {/* Name & Malay Name (Side-by-side on Tablet/Desktop) */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+                <div className="flex flex-col gap-1">
+                  <label className="text-[10px] font-extrabold uppercase tracking-wider text-muted px-1">
+                    Ingredient Name *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    placeholder="e.g. Coconut Milk, Tempeh..."
+                    value={customName}
+                    onChange={(e) => setCustomName(e.target.value)}
+                    className="w-full neo-sunken rounded-2xl px-3.5 py-2.5 text-xs font-bold text-foreground placeholder:text-muted/55 outline-none focus:ring-2 focus:ring-[#004730]/25"
+                    autoFocus
+                  />
+                </div>
+
+                <div className="flex flex-col gap-1">
+                  <label className="text-[10px] font-extrabold uppercase tracking-wider text-muted px-1">
+                    Malay / Local Name (Optional)
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="e.g. Santan Kelapa..."
+                    value={customMalay}
+                    onChange={(e) => setCustomMalay(e.target.value)}
+                    className="w-full neo-sunken rounded-2xl px-3.5 py-2.5 text-xs font-semibold text-foreground placeholder:text-muted/55 outline-none focus:ring-2 focus:ring-[#004730]/25"
+                  />
+                </div>
               </div>
 
-              {/* Category */}
-              <div className="flex flex-col gap-1.5">
-                <label className="text-[10.5px] font-extrabold uppercase tracking-wider text-muted px-1">
-                  Category
-                </label>
-                <div className="flex flex-wrap gap-1.5">
+              {/* Category + Icon Card */}
+              <div className="rounded-2xl neo-sunken p-3 flex flex-col gap-2.5">
+                <div className="flex items-center justify-between">
+                  <span className="text-[10px] font-extrabold uppercase tracking-wider text-muted">
+                    Category &amp; Icon
+                  </span>
+                  <span className="text-[10px] font-bold text-[#006948]">{customCat}</span>
+                </div>
+                <div className="grid grid-cols-3 gap-1.5">
                   {CUSTOM_CATEGORIES.map((c) => {
                     const active = customCat === c.key;
                     return (
@@ -420,88 +441,101 @@ export default function ManualPantryModal({
                           setCustomCat(c.key);
                           setCustomEmoji(c.emoji);
                         }}
-                        className={`px-2.5 py-1.5 rounded-xl text-[10.5px] font-extrabold inline-flex items-center gap-1 transition-all cursor-pointer ${
+                        className={`py-2 px-2 rounded-xl text-[11px] font-extrabold inline-flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
                           active
-                            ? "bg-[#004730] text-white shadow-xs"
-                            : "neo-raised-sm text-foreground"
+                            ? "bg-[#004730] text-white shadow-sm"
+                            : "neo-raised-sm text-foreground hover:text-[#004730]"
                         }`}
                         type="button"
                       >
                         <span>{c.emoji}</span>
-                        <span>{c.label}</span>
+                        <span className="truncate">{c.label}</span>
                       </button>
                     );
                   })}
                 </div>
+
+                <div className="flex items-center justify-between gap-1 pt-1 border-t border-black/5 overflow-x-auto no-scrollbar">
+                  {EMOJI_PRESETS.map((em) => (
+                    <button
+                      key={em}
+                      onClick={() => setCustomEmoji(em)}
+                      className={`w-8 h-8 rounded-xl flex items-center justify-center text-base shrink-0 cursor-pointer transition-all ${
+                        customEmoji === em
+                          ? "bg-[#004730] text-white shadow-sm scale-105"
+                          : "neo-raised-sm hover:scale-105"
+                      }`}
+                      type="button"
+                    >
+                      {em}
+                    </button>
+                  ))}
+                </div>
               </div>
 
-              {/* Emoji Strip */}
-              <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5">
-                {EMOJI_PRESETS.map((em) => (
-                  <button
-                    key={em}
-                    onClick={() => setCustomEmoji(em)}
-                    className={`w-8 h-8 rounded-xl flex items-center justify-center text-base shrink-0 cursor-pointer transition-all ${
-                      customEmoji === em ? "neo-sunken ring-2 ring-[#006948]" : "neo-raised-sm"
-                    }`}
-                    type="button"
-                  >
-                    {em}
-                  </button>
-                ))}
-              </div>
-
-              {/* Quantity & Unit */}
+              {/* Quantity & Unit Row */}
               <div className="grid grid-cols-2 gap-2.5">
-                <div className="neo-sunken rounded-2xl p-1.5 flex items-center justify-between">
-                  <button
-                    onClick={() => setCustomQty((q) => Math.max(1, q - 1))}
-                    className="w-8 h-8 rounded-xl neo-raised-sm text-rose-600 font-black flex items-center justify-center cursor-pointer active:scale-90"
-                    type="button"
-                  >
-                    -
-                  </button>
-                  <span className="text-sm font-black text-[#004730]">{customQty}</span>
-                  <button
-                    onClick={() => setCustomQty((q) => q + 1)}
-                    className="w-8 h-8 rounded-xl neo-raised-sm text-[#004730] font-black flex items-center justify-center cursor-pointer active:scale-90"
-                    type="button"
-                  >
-                    +
-                  </button>
+                <div className="flex flex-col gap-1">
+                  <label className="text-[10px] font-extrabold uppercase tracking-wider text-muted px-1">
+                    Quantity
+                  </label>
+                  <div className="neo-sunken rounded-2xl p-1.5 flex items-center justify-between">
+                    <button
+                      onClick={() => setCustomQty((q) => Math.max(1, q - 1))}
+                      className="w-8 h-8 rounded-xl neo-raised-sm text-rose-600 font-black flex items-center justify-center cursor-pointer active:scale-90"
+                      type="button"
+                    >
+                      −
+                    </button>
+                    <span className="text-sm font-black text-[#004730]">{customQty}</span>
+                    <button
+                      onClick={() => setCustomQty((q) => q + 1)}
+                      className="w-8 h-8 rounded-xl bg-[#004730] text-white font-black flex items-center justify-center shadow-xs cursor-pointer active:scale-90"
+                      type="button"
+                    >
+                      +
+                    </button>
+                  </div>
                 </div>
 
-                <select
-                  value={customUnit}
-                  onChange={(e) => setCustomUnit(e.target.value)}
-                  className="neo-sunken rounded-2xl px-3 py-2 text-xs font-extrabold text-[#004730] outline-none cursor-pointer"
-                >
-                  {quantifierList.map((u) => (
-                    <option key={u.unit} value={u.unit}>
-                      {u.unit} ({u.en})
-                    </option>
-                  ))}
-                </select>
+                <div className="flex flex-col gap-1">
+                  <label className="text-[10px] font-extrabold uppercase tracking-wider text-muted px-1">
+                    Unit
+                  </label>
+                  <select
+                    value={customUnit}
+                    onChange={(e) => setCustomUnit(e.target.value)}
+                    className="h-[44px] neo-sunken rounded-2xl px-3 text-xs font-extrabold text-[#004730] outline-none cursor-pointer"
+                  >
+                    {quantifierList.map((u) => (
+                      <option key={u.unit} value={u.unit}>
+                        {u.unit} — {u.en}
+                      </option>
+                    ))}
+                  </select>
+                </div>
               </div>
 
-              {/* Optional Note */}
+              {/* Optional Storage Note */}
               <input
                 type="text"
-                placeholder="Notes (optional, e.g. Fridge top shelf)..."
+                placeholder="Storage note (optional, e.g. Fridge top shelf)..."
                 value={customNote}
                 onChange={(e) => setCustomNote(e.target.value)}
-                className="w-full neo-sunken rounded-2xl px-3.5 py-2 text-xs font-semibold text-foreground placeholder:text-muted/60 outline-none"
+                className="w-full neo-sunken rounded-2xl px-3.5 py-2.5 text-xs font-semibold text-foreground placeholder:text-muted/55 outline-none"
               />
             </div>
 
-            <button
-              type="submit"
-              disabled={!customName.trim()}
-              className="w-full h-11 rounded-2xl bg-[#004730] text-white text-xs font-extrabold flex items-center justify-center gap-2 shadow-md active:scale-[0.99] transition-all cursor-pointer disabled:opacity-45 shrink-0"
-            >
-              <span className="material-symbols-outlined text-base">add_circle</span>
-              <span>Add Custom Item to Pantry</span>
-            </button>
+            <div className="w-full max-w-[540px] mx-auto pt-1 shrink-0">
+              <button
+                type="submit"
+                disabled={!customName.trim()}
+                className="w-full h-11 rounded-2xl bg-[#004730] text-white text-xs font-extrabold flex items-center justify-center gap-2 shadow-md active:scale-[0.99] transition-all cursor-pointer disabled:opacity-45"
+              >
+                <span className="material-symbols-outlined text-base">add_circle</span>
+                <span>Add Custom Item to Pantry</span>
+              </button>
+            </div>
           </form>
         )}
       </div>

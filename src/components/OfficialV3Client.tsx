@@ -1668,8 +1668,13 @@ export default function OfficialV3Client() {
               {/* Uniform Header Bar */}
               <header className="h-16 px-3.5 flex items-center justify-between neo-bar-top backdrop-blur-md rounded-t-[32px] z-20 shrink-0">
                 <div className="flex items-center gap-2.5 min-w-0">
-                  <div className="w-10 h-10 rounded-2xl neo-raised flex items-center justify-center text-[#004730] shrink-0">
-                    <span className="material-symbols-outlined text-xl">kitchen</span>
+                  <div className="w-10 h-10 rounded-2xl neo-raised overflow-hidden flex items-center justify-center shrink-0 p-0.5 bg-[#EA580C]">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src="/icons/icon-192.png"
+                      alt="CincAI Mascot Logo"
+                      className="w-full h-full object-cover rounded-[13px]"
+                    />
                   </div>
                   <div className="flex flex-col min-w-0">
                     <span className="text-sm font-bold text-foreground tracking-tight truncate">
