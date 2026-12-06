@@ -755,14 +755,13 @@ function RecipeMatchesView({
                           <span
                             data-testid="fuzzy-readiness-badge"
                             title={`Mamdani Fuzzy Cookability Score: ${r.fuzzyReadiness.score}/100`}
-                            className="px-2 py-0.5 rounded-full text-[9px] font-extrabold inline-flex items-center gap-1"
+                            className="px-2 py-0.5 rounded-full text-[9px] font-extrabold inline-flex items-center"
                             style={{
                               backgroundColor: r.fuzzyReadiness.badgeColors.bg,
                               color: r.fuzzyReadiness.badgeColors.text,
                             }}
                           >
-                            <span>{r.fuzzyReadiness.label}</span>
-                            <span className="font-mono opacity-80">{r.fuzzyReadiness.score}</span>
+                            {r.fuzzyReadiness.label}
                           </span>
                         )}
                         {r.diet.includes("Halal") && <HalalIcon size={20} />}
@@ -773,37 +772,55 @@ function RecipeMatchesView({
                       </h3>
                     </div>
 
-                    {/* Stat Squares: Orange Ingredients Needed + Green Est. Prep Time */}
-                    <div className="flex items-center gap-1.5 shrink-0">
+                    {/* Stat Squares: Orange Ingr. Needed + Green Est. Time + Blue Fuzzy Readiness */}
+                    <div className="flex items-center gap-1 shrink-0">
                       <div
-                        className="w-[46px] h-[46px] rounded-[13px] bg-[#EA580C] text-white flex flex-col items-center justify-center shadow-sm"
+                        className="w-[44px] h-[44px] rounded-[12px] bg-[#EA580C] text-white flex flex-col items-center justify-center shadow-sm"
                         title={`${r.ingredients.length} ingredients needed`}
                       >
-                        <span className="text-[15px] font-extrabold leading-none">
+                        <span className="text-[14px] font-extrabold leading-none">
                           {r.ingredients.length}
                         </span>
-                        <span className="text-[7px] font-extrabold uppercase tracking-[0.04em] mt-[2px] leading-none">
+                        <span className="text-[6.5px] font-extrabold uppercase tracking-[0.04em] mt-[2px] leading-none">
                           Ingr.
                         </span>
-                        <span className="text-[6px] font-bold uppercase tracking-[0.02em] text-white/85 mt-[1.5px] leading-none">
+                        <span className="text-[5.5px] font-bold uppercase tracking-[0.02em] text-white/85 mt-[1.5px] leading-none">
                           Needed
                         </span>
                       </div>
 
                       <div
-                        className="w-[46px] h-[46px] rounded-[13px] bg-[#004730] text-white flex flex-col items-center justify-center shadow-sm"
+                        className="w-[44px] h-[44px] rounded-[12px] bg-[#004730] text-white flex flex-col items-center justify-center shadow-sm"
                         title={`Estimated cooking time: ${r.prepTime}`}
                       >
-                        <span className="text-[15px] font-extrabold leading-none">
+                        <span className="text-[14px] font-extrabold leading-none">
                           {timeNum}
                         </span>
-                        <span className="text-[7px] font-extrabold uppercase tracking-[0.04em] mt-[2px] leading-none">
+                        <span className="text-[6.5px] font-extrabold uppercase tracking-[0.04em] mt-[2px] leading-none">
                           {timeUnit || "mins"}
                         </span>
-                        <span className="text-[6px] font-bold uppercase tracking-[0.02em] text-white/80 mt-[1.5px] leading-none">
+                        <span className="text-[5.5px] font-bold uppercase tracking-[0.02em] text-white/80 mt-[1.5px] leading-none">
                           Est. Time
                         </span>
                       </div>
+
+                      {r.fuzzyReadiness && (
+                        <div
+                          data-testid="fuzzy-stat-square"
+                          className="w-[44px] h-[44px] rounded-[12px] bg-[#1D4ED8] text-white flex flex-col items-center justify-center shadow-sm"
+                          title={`Mamdani Fuzzy Cookability: ${r.fuzzyReadiness.score}/100 (${r.fuzzyReadiness.label})`}
+                        >
+                          <span className="text-[14px] font-extrabold leading-none">
+                            {r.fuzzyReadiness.score}
+                          </span>
+                          <span className="text-[6.5px] font-extrabold uppercase tracking-[0.04em] mt-[2px] leading-none">
+                            Fuzzy
+                          </span>
+                          <span className="text-[5.5px] font-bold uppercase tracking-[0.02em] text-white/85 mt-[1.5px] leading-none">
+                            Score
+                          </span>
+                        </div>
+                      )}
                     </div>
                   </div>
 

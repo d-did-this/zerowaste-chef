@@ -12,6 +12,7 @@ import ManualPantryModal from "@/components/ManualPantryModal";
 import BarcodeScannerModal, { BarcodeProductResult } from "@/components/BarcodeScannerModal";
 import BatchReviewModal, { BatchScanItem } from "@/components/BatchReviewModal";
 import WheelUnitPickerModal from "@/components/WheelUnitPickerModal";
+import PwaInstallBanner from "@/components/PwaInstallBanner";
 import OnboardingSpotlight, { TourCookMode, TourTabId } from "@/components/OnboardingSpotlight";
 import { hasCompletedOnboarding, markOnboardingCompleted } from "@/utils/onboardingStorage";
 import {
@@ -391,6 +392,7 @@ export default function OfficialV3Client() {
   const [isBatchMode, setIsBatchMode] = useState<boolean>(false);
   const [batchItems, setBatchItems] = useState<BatchScanItem[]>([]);
   const [isBatchReviewOpen, setIsBatchReviewOpen] = useState<boolean>(false);
+  const [showClearBatchModal, setShowClearBatchModal] = useState<boolean>(false);
   const prevBatchPendingRef = useRef<number>(0);
   const batchSeqRef = useRef<number>(0);
 
@@ -2535,14 +2537,14 @@ export default function OfficialV3Client() {
                       </div>
                     )}
 
-                    {/* Option A1: Instant Bottom Glass Dock HUD (Appears immediately on snap) */}
+                    {/* Option A1: Instant Bottom Glass Dock HUD (Appears immediately on snap, z-20 above frozen frame) */}
                     {isScanning && (
                       <>
                         {/* Subtle horizontal scan laser */}
-                        <div className="absolute inset-x-3 top-1/3 h-[2px] bg-gradient-to-r from-transparent via-emerald-400 to-transparent shadow-[0_0_12px_#34d399] animate-pulse pointer-events-none" />
+                        <div className="absolute inset-x-3 top-1/3 z-20 h-[2px] bg-gradient-to-r from-transparent via-emerald-400 to-transparent shadow-[0_0_12px_#34d399] animate-pulse pointer-events-none" />
                         <div
                           data-testid="scan-thinking-panel"
-                          className="absolute inset-x-2 bottom-2 rounded-xl bg-slate-950/78 backdrop-blur-md border border-white/15 p-2 text-white shadow-2xl space-y-1.5 animate-pop-up"
+                          className="absolute inset-x-2 bottom-2 z-20 rounded-xl bg-slate-950/80 backdrop-blur-md border border-white/15 p-2 text-white shadow-2xl space-y-1.5 animate-pop-up"
                           style={{
                             backgroundImage:
                               "linear-gradient(rgba(16, 185, 129, 0.06) 1px, transparent 1px), linear-gradient(90deg, rgba(16, 185, 129, 0.06) 1px, transparent 1px)",
@@ -2638,11 +2640,16 @@ export default function OfficialV3Client() {
                           </button>
                         ) : null}
                         <button
+                          data-testid="batch-exit-btn"
                           onClick={() => {
-                            setIsBatchMode(false);
-                            if (batchItems.length === 0) showToast("Exited Batch Mode");
+                            if (batchItems.length > 0) {
+                              setShowClearBatchModal(true);
+                            } else {
+                              setIsBatchMode(false);
+                              showToast("Exited Batch Mode");
+                            }
                           }}
-                          className="w-7 h-7 rounded-xl neo-raised-sm flex items-center justify-center text-muted hover:text-foreground cursor-pointer"
+                          className="w-7 h-7 rounded-xl neo-raised-sm flex items-center justify-center text-muted hover:text-rose-600 cursor-pointer active:scale-90 transition-all"
                           title="Exit Batch Mode"
                           aria-label="Exit Batch Mode"
                           type="button"
@@ -3613,6 +3620,58 @@ export default function OfficialV3Client() {
           </div>
         )}
 
+        {/* 4b. Neumorphic Clear Batch Confirmation Modal */}
+        {showClearBatchModal && (
+          <div
+            data-testid="clear-batch-confirm-modal"
+            className="absolute inset-0 z-50 flex items-center justify-center p-5 bg-black/45 backdrop-blur-xs animate-modal-backdrop-in"
+            onClick={() => setShowClearBatchModal(false)}
+          >
+            <div
+              className="w-full max-w-[305px] rounded-3xl neo-raised bg-[var(--zw-bg)] p-5 flex flex-col items-center text-center gap-3.5 shadow-2xl animate-pop-up"
+              onClick={(e) => e.stopPropagation()}
+              role="dialog"
+              aria-modal="true"
+              aria-label="Clear Batch Confirmation"
+            >
+              <div className="w-12 h-12 rounded-2xl neo-sunken flex items-center justify-center text-amber-600">
+                <span className="material-symbols-outlined text-2xl font-bold">burst_mode</span>
+              </div>
+              <div className="flex flex-col gap-1">
+                <h3 className="text-sm font-extrabold text-foreground">
+                  Clear {batchItems.length} Snapped Item{batchItems.length === 1 ? "" : "s"}?
+                </h3>
+                <p className="text-xs text-muted font-medium leading-relaxed">
+                  Exiting batch mode will discard the {batchItems.length} photo
+                  {batchItems.length === 1 ? "" : "s"} you&apos;ve snapped so far.
+                </p>
+              </div>
+              <div className="flex items-center gap-2.5 w-full pt-1">
+                <button
+                  onClick={() => setShowClearBatchModal(false)}
+                  className="flex-1 py-2.5 rounded-xl neo-raised-sm text-xs font-bold text-[#004730] active:scale-95 transition-all cursor-pointer"
+                  type="button"
+                >
+                  Keep Scanning
+                </button>
+                <button
+                  data-testid="confirm-clear-batch-btn"
+                  onClick={() => {
+                    setShowClearBatchModal(false);
+                    setBatchItems([]);
+                    setIsBatchMode(false);
+                    showToast("Batch queue cleared.");
+                  }}
+                  className="flex-1 py-2.5 rounded-xl bg-rose-600 text-white text-xs font-extrabold active:scale-95 transition-all shadow-md cursor-pointer"
+                  type="button"
+                >
+                  Clear &amp; Exit
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
         {/* 5. Neumorphic Non-Food Rejection Modal (Active when isFood === false) */}
         {showNonFoodModal && (
           <div className="absolute inset-0 z-50 flex items-center justify-center p-5 bg-black/50 backdrop-blur-xs transition-opacity animate-pop-up">
@@ -3706,6 +3765,9 @@ export default function OfficialV3Client() {
             quantifierList={QUANTIFIER_LIST}
           />
         )}
+
+        {/* One-Click PWA Fullscreen Install Banner */}
+        <PwaInstallBanner />
 
         {/* Toast Notification Pill (Centered container; slides up from bottom with live tick draw & optional Undo) */}
         {toastState && (

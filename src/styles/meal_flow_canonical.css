@@ -412,6 +412,7 @@
 }
 
 .cuisine-card.is-selected .card-label,
+.cuisine-card.is-selected .cuisine-name,
 .cuisine-card.is-selected span {
   color: #ffffff !important;
 }
