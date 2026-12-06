@@ -764,8 +764,11 @@ function RecipeMatchesView({
                       </h3>
                     </div>
 
-                    {/* 2x2 Stat Grid: Orange Ingr. + Green Est. Time + Blue Cook Score (Fuzzy) + Teal Ready % */}
-                    <div className="grid grid-cols-2 gap-1 shrink-0">
+                    {/* 2x2 Stat Grid: Orange Ingr. + Green Est. Time + Blue Cook Score (Fuzzy) + Teal % Ready */}
+                    <div
+                      data-tour={idx === 0 ? "recipe-stat-grid" : undefined}
+                      className="grid grid-cols-2 gap-1 shrink-0"
+                    >
                       <div
                         className="w-[42px] h-[42px] rounded-[11px] bg-[#EA580C] text-white flex flex-col items-center justify-center shadow-sm"
                         title={`${r.ingredients.length} ingredients needed`}

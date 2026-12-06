@@ -13,7 +13,11 @@ import BarcodeScannerModal, { BarcodeProductResult } from "@/components/BarcodeS
 import BatchReviewModal, { BatchScanItem } from "@/components/BatchReviewModal";
 import WheelUnitPickerModal from "@/components/WheelUnitPickerModal";
 import PwaInstallBanner from "@/components/PwaInstallBanner";
-import OnboardingSpotlight, { TourCookMode, TourTabId } from "@/components/OnboardingSpotlight";
+import OnboardingSpotlight, {
+  TourCookMode,
+  TourMealStep,
+  TourTabId,
+} from "@/components/OnboardingSpotlight";
 import { hasCompletedOnboarding, markOnboardingCompleted } from "@/utils/onboardingStorage";
 import {
   buildGeneratedRecipeSnapshot,
@@ -21,7 +25,7 @@ import {
   GeneratedRecipeSnapshot,
   MatchedRecipeResult,
 } from "@/utils/recipesDb";
-import { getGroceryList, GroceryItem } from "@/utils/groceryStorage";
+import { addCustomGroceryItem, getGroceryList, GroceryItem } from "@/utils/groceryStorage";
 import { launchToNavTab, NavDockEventDetail, NavDockTarget } from "@/utils/flyToNavAnimation";
 import { getSavedTheme, getThemePalette, saveTheme, THEME_OPTIONS, ThemeId } from "@/utils/themeStorage";
 import {
@@ -148,27 +152,12 @@ export default function OfficialV3Client() {
   }, []);
 
   const handleOnboardingNavigate = useCallback(
-    (tab: TourTabId, cookMode?: TourCookMode) => {
+    (tab: TourTabId, cookMode?: TourCookMode, mealStep?: TourMealStep) => {
       setSelectedRecipeForDetail(null);
       if (tab === "cook-now") {
-        setHasGeneratedMeals(true);
-        setMealFlowStep("recipes");
-        setGeneratedSnapshot((prev) =>
-          prev ?? buildGeneratedRecipeSnapshot(cuisinesState, appliancesState, getPantryItems(), 75)
-        );
-        if (cookMode) setTourCookMode(cookMode);
-      }
-      setActiveTab(tab);
-    },
-    [cuisinesState, appliancesState]
-  );
-
-  const handleOnboardingComplete = useCallback(
-    (destinationTab?: TourTabId, cookMode?: TourCookMode) => {
-      markOnboardingCompleted();
-      setIsOnboardingOpen(false);
-      if (destinationTab) {
-        if (destinationTab === "cook-now") {
+        if (mealStep === "cuisines" || mealStep === "appliances") {
+          setMealFlowStep(mealStep);
+        } else {
           setHasGeneratedMeals(true);
           setMealFlowStep("recipes");
           setGeneratedSnapshot((prev) =>
@@ -176,11 +165,109 @@ export default function OfficialV3Client() {
           );
           if (cookMode) setTourCookMode(cookMode);
         }
-        setActiveTab(destinationTab);
+      }
+      setActiveTab(tab);
+    },
+    [cuisinesState, appliancesState]
+  );
+
+  const handleOnboardingComplete = useCallback(
+    (options?: {
+      destinationTab?: TourTabId;
+      cookMode?: TourCookMode;
+      clearDemoItems?: boolean;
+    }) => {
+      markOnboardingCompleted();
+      setIsOnboardingOpen(false);
+      if (options?.clearDemoItems) {
+        const current = getPantryItems();
+        const cleaned = current.filter(
+          (item) =>
+            !(
+              item.engineUsed === "Demo Onboarding Scan" ||
+              item.culinaryNote?.includes("(Onboarding Demo)")
+            )
+        );
+        if (cleaned.length !== current.length) {
+          restorePantryItemsSnapshot(cleaned);
+          setCards(cleaned);
+        }
+      }
+      if (options?.destinationTab) {
+        if (options.destinationTab === "cook-now") {
+          setHasGeneratedMeals(true);
+          setMealFlowStep("recipes");
+          setGeneratedSnapshot((prev) =>
+            prev ?? buildGeneratedRecipeSnapshot(cuisinesState, appliancesState, getPantryItems(), 75)
+          );
+          if (options.cookMode) setTourCookMode(options.cookMode);
+        }
+        setActiveTab(options.destinationTab);
       }
     },
     [cuisinesState, appliancesState]
   );
+
+  const handleTriggerDemoBananaScan = useCallback(async () => {
+    const bananaSvg = encodeURIComponent(
+      `<svg xmlns="http://www.w3.org/2000/svg" width="448" height="448" viewBox="0 0 448 448"><defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#064e3b"/><stop offset="100%" stop-color="#0f172a"/></linearGradient></defs><rect width="448" height="448" fill="url(#bg)"/><circle cx="224" cy="224" r="140" fill="#fef3c7" fill-opacity="0.12"/><text x="224" y="270" font-size="185" text-anchor="middle">🍌</text><text x="224" y="392" font-family="sans-serif" font-size="22" font-weight="bold" fill="#a7f3d0" text-anchor="middle">DEMO SCAN · PISANG</text></svg>`
+    );
+    const demoDataUrl = `data:image/svg+xml;charset=utf-8,${bananaSvg}`;
+    setActiveTab("scanner");
+    setCapturedPhotoUrl(demoDataUrl);
+    setIsScanning(true);
+    setScanProgress(22);
+    setScanStatusStep("T1 · Checking Self-Trained CNN...");
+    setScanTrace([
+      { id: "custom", label: "T1 · CNN", status: "running", detail: "Checking..." },
+      { id: "mobilenet", label: "T2 · EDGE", status: "pending", detail: "Standby" },
+      { id: "gemini", label: "T3 · GEMINI", status: "pending", detail: "Standby" },
+    ]);
+
+    await new Promise((r) => setTimeout(r, 420));
+    setScanProgress(58);
+    setScanStatusStep("T1 Other → Checking MobileNet-1K...");
+    setScanTrace([
+      { id: "custom", label: "T1 · CNN", status: "escalated", detail: "Other 91%" },
+      { id: "mobilenet", label: "T2 · EDGE", status: "running", detail: "Checking..." },
+      { id: "gemini", label: "T3 · GEMINI", status: "pending", detail: "Standby" },
+    ]);
+
+    await new Promise((r) => setTimeout(r, 480));
+    setScanProgress(100);
+    setScanStatusStep("✓ Banana (96%) · Edge Match!");
+    setScanTrace([
+      { id: "custom", label: "T1 · CNN", status: "escalated", detail: "Other 91%" },
+      { id: "mobilenet", label: "T2 · EDGE", status: "success", detail: "Banana 96%" },
+      { id: "gemini", label: "T3 · GEMINI", status: "skipped", detail: "0 API" },
+    ]);
+
+    setDetectedItemName("Banana");
+    setDetectedMalayName("Pisang");
+    setDetectedCategory("Produce");
+    setDetectedConfidence(96);
+    setDetectedSubtitle("Demo Produce • Produce");
+    setDetectedEmoji("🍌");
+    setDetectedEngineUsed("Demo Onboarding Scan");
+    setDetectedCulinaryNote("Ripe Malaysian Pisang (Onboarding Demo). Great for Cekodok or smoothies!");
+    setPopPortion(3);
+    setPopUnit("biji");
+
+    await new Promise((r) => setTimeout(r, 450));
+    setIsScanning(false);
+    setShowPopOutCard(true);
+  }, []);
+
+  const handleAddDemoGroceryItem = useCallback(() => {
+    const updated = addCustomGroceryItem({
+      name: "Garlic",
+      quantity: 1,
+      unit: "pcs",
+      recipeName: "Onboarding Demo",
+    });
+    setGroceryItems(updated);
+    showToast("Added Garlic to your Grocery List!");
+  }, []);
 
   // Fullscreen state
   const [isFullscreen, setIsFullscreen] = useState<boolean>(false);
@@ -3768,12 +3855,27 @@ export default function OfficialV3Client() {
           />
         )}
 
-        {/* First-Time User Live Spotlight Onboarding */}
+        {/* First-Time User Interactive Mascot Onboarding Mission */}
         {isOnboardingOpen && (
           <OnboardingSpotlight
             containerRef={appShellRef}
             themeId={theme}
+            liveState={{
+              activeTab,
+              showPopOutCard,
+              pantryCount: cards.length,
+              mealFlowStep,
+              groceryCount: groceryItems.length,
+              groceryCheckedCount: groceryItems.filter((g) => g.checked).length,
+            }}
             onNavigateStep={handleOnboardingNavigate}
+            onTriggerDemoBanana={handleTriggerDemoBananaScan}
+            onAddDemoGroceryItem={handleAddDemoGroceryItem}
+            onSelectTheme={(next) => {
+              handleSelectTheme(next);
+              const label = THEME_OPTIONS.find((t) => t.id === next)?.name || next;
+              showToast(`Theme switched to ${label}`);
+            }}
             onComplete={handleOnboardingComplete}
           />
         )}

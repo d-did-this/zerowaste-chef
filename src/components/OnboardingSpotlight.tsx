@@ -1,22 +1,38 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
-import { getThemePalette, ThemeId } from "@/utils/themeStorage";
+import React, { useEffect, useRef, useState } from "react";
+import { getThemePalette, THEME_OPTIONS, ThemeId } from "@/utils/themeStorage";
 
-export type OnboardingFlowId = "full-tour" | "dont-know" | "know-craving";
+export type OnboardingFlowId = "full-mission" | "know-craving";
 export type TourTabId = "scanner" | "pantry" | "cook-now" | "grocery";
 export type TourCookMode = "ingredients-to-meals" | "meals-to-ingredients";
+export type TourMealStep = "prompt" | "cuisines" | "appliances" | "recipes";
 
-export interface SpotlightStep {
+export interface OnboardingLiveState {
+  activeTab: TourTabId;
+  showPopOutCard: boolean;
+  pantryCount: number;
+  mealFlowStep: TourMealStep;
+  groceryCount: number;
+  groceryCheckedCount: number;
+}
+
+export interface MissionStep {
   id: string;
+  chapter: string;
   tab: TourTabId;
   cookMode?: TourCookMode;
-  targetId: string | null; // null = centered card (e.g. Recipe Sources credits)
+  mealStep?: TourMealStep;
+  targetId: string | null;
+  isInteractive?: boolean;
+  dockPosition?: "top" | "bottom";
   title: string;
   description: string;
   badge: string;
-  icon: string;
-  isCreditsSlide?: boolean;
+  isSourcesSlide?: boolean;
+  isThemeFinale?: boolean;
+  isStatGridExplainer?: boolean;
+  actionButton?: "demo-banana" | "demo-grocery" | "open-generate";
 }
 
 const RECIPE_SOURCES = [
@@ -29,464 +45,442 @@ const RECIPE_SOURCES = [
   { name: "Roti n Rice", count: 7 },
   { name: "Ajinomoto MY", count: 7 },
   { name: "Malaysian Chinese Kitchen", count: 6 },
+  { name: "Nyonya Cooking", count: 4 },
+  { name: "Periuk.my", count: 3 },
+  { name: "I Love Borneo", count: 2 },
+  { name: "MyKitchen101en", count: 1 },
+  { name: "Bakeomaniac", count: 1 },
+  { name: "Sesudu.com", count: 1 },
 ];
 
-const FLOW_STEPS: Record<OnboardingFlowId, SpotlightStep[]> = {
-  "dont-know": [
-    {
-      id: "dk-scanner-deck",
-      tab: "scanner",
-      targetId: "scanner-deck",
-      badge: "Step 1 • Log Ingredients",
-      icon: "photo_camera",
-      title: "Scan, Upload, or Tap Manual",
-      description:
-        "Point your camera for instant AI recognition, upload a gallery photo, or tap Manual to pick from our Quick Select grid or type custom items.",
-    },
-    {
-      id: "dk-scanner-extra",
-      tab: "scanner",
-      targetId: "scanner-extra-modes",
-      badge: "Step 2 • Bulk & Packaged",
-      icon: "burst_mode",
-      title: "Batch Scan & Barcode Lookup",
-      description:
-        "Use Batch Scan to snap multiple items in the background and verify one-by-one, or Scan Barcode for packaged sauces and staples.",
-    },
-    {
-      id: "dk-pantry",
-      tab: "pantry",
-      targetId: "pantry-summary",
-      badge: "Step 3 • Digital Pantry",
-      icon: "kitchen",
-      title: "Generate Meals From Your Stock",
-      description:
-        "Your Digital Pantry tracks quantities and units. Tap Generate Meals anytime to pick today's cuisines and kitchen appliances.",
-    },
-    {
-      id: "dk-cook-match",
-      tab: "cook-now",
-      cookMode: "ingredients-to-meals",
-      targetId: "cook-mode-switch",
-      badge: "Step 4 • My Kitchen Match",
-      icon: "skillet",
-      title: "Ready-to-Cook Matches (≥75%)",
-      description:
-        "My Kitchen Match shows dishes where you already own ≥75% of the core ingredients and have the right appliances ready.",
-    },
-    {
-      id: "dk-cook-sort",
-      tab: "cook-now",
-      cookMode: "ingredients-to-meals",
-      targetId: "cook-sort-filter",
-      badge: "Step 5 • Sort & Cook",
-      icon: "tune",
-      title: "Sort by Time, Ingr. or Tools",
-      description:
-        "Sort by least Time, Ingredients, or Appliances, then open any dish for step-by-step timers, substitutions, and automatic Pantry deduction.",
-    },
-  ],
-  "know-craving": [
-    {
-      id: "kc-explore-mode",
-      tab: "cook-now",
-      cookMode: "meals-to-ingredients",
-      targetId: "cook-mode-switch",
-      badge: "Step 1 • Explore All",
-      icon: "explore",
-      title: "Switch to Explore All",
-      description:
-        "Already craving something specific? Explore All unlocks all 250 verified Malaysian recipes across every cuisine.",
-    },
-    {
-      id: "kc-search",
-      tab: "cook-now",
-      cookMode: "meals-to-ingredients",
-      targetId: "cook-explore-search",
-      badge: "Step 2 • Craving Search",
-      icon: "search",
-      title: "Search Any Dish or Ingredient",
-      description:
-        "Type any dish name or ingredient (e.g. Rendang, Laksa, Telur) to find it immediately and inspect owned vs missing items.",
-    },
-    {
-      id: "kc-sort-filter",
-      tab: "cook-now",
-      cookMode: "meals-to-ingredients",
-      targetId: "cook-sort-filter",
-      badge: "Step 3 • Filter & Gap Check",
-      icon: "filter_list",
-      title: "Filter & Send Missing to Grocery",
-      description:
-        "Filter by Cuisine or Category and sort by Time, Ingr., or Tools. Inside any recipe, tap Shop Missing to export only what you don't own.",
-    },
-    {
-      id: "kc-grocery-tracker",
-      tab: "grocery",
-      targetId: "grocery-tracker",
-      badge: "Step 4 • Smart Grocery",
-      icon: "shopping_bag",
-      title: "Cross Off → Straight to Pantry",
-      description:
-        "Track your shopping progress in the circular ring. Once bought, cross items off and send them straight into your Digital Pantry in one tap!",
-    },
-    {
-      id: "kc-grocery-add",
-      tab: "grocery",
-      targetId: "grocery-add-btn",
-      badge: "Step 5 • Custom List",
-      icon: "add_circle",
-      title: "Build Your Own Grocery List",
-      description:
-        "Need extra household items? Tap + anytime to add custom groceries alongside recipe-generated ingredients.",
-    },
-  ],
-  "full-tour": [
-    {
-      id: "ft-scanner-deck",
-      tab: "scanner",
-      targetId: "scanner-deck",
-      badge: "1 / 8 • Smart Intake",
-      icon: "photo_camera",
-      title: "AI Camera, Upload & Manual",
-      description:
-        "Identify produce with Edge CNN + Gemini Vision (with a non-food safety gate), upload photos, or tap Manual for Quick Select & custom typing.",
-    },
-    {
-      id: "ft-scanner-extra",
-      tab: "scanner",
-      targetId: "scanner-extra-modes",
-      badge: "2 / 8 • Batch & Barcode",
-      icon: "barcode_scanner",
-      title: "Batch Scan & Barcode Lookup",
-      description:
-        "Batch Scan processes multiple photos in the background with a thin top progress bar, while Scan Barcode fetches packaged items automatically.",
-    },
-    {
-      id: "ft-pantry",
-      tab: "pantry",
-      targetId: "pantry-summary",
-      badge: "3 / 8 • Daily Setup",
-      icon: "kitchen",
-      title: "Your Digital Pantry & Daily Mood",
-      description:
-        "Manage live stock with Undo safety. Tap Generate Meals anytime to pick which cuisines and appliances you want to cook with today.",
-    },
-    {
-      id: "ft-cook-switch",
-      tab: "cook-now",
-      cookMode: "meals-to-ingredients",
-      targetId: "cook-mode-switch",
-      badge: "4 / 8 • Two Cooking Modes",
-      icon: "skillet",
-      title: "My Kitchen Match vs Explore All",
-      description:
-        "Use My Kitchen Match for ≥75% ready dishes from your Pantry, or Explore All to browse all 250 dishes across Malay, Chinese, Indian, Borneo & Western.",
-    },
-    {
-      id: "ft-cook-search",
-      tab: "cook-now",
-      cookMode: "meals-to-ingredients",
-      targetId: "cook-explore-search",
-      badge: "5 / 8 • Instant Craving Search",
-      icon: "search",
-      title: "Find Any Recipe in Milliseconds",
-      description:
-        "Search by dish name or ingredient to inspect owned vs missing items, smart substitution hints, and step-by-step countdown timers.",
-    },
-    {
-      id: "ft-cook-sort",
-      tab: "cook-now",
-      cookMode: "meals-to-ingredients",
-      targetId: "cook-sort-filter",
-      badge: "6 / 8 • Smart Sorting & Filters",
-      icon: "tune",
-      title: "Least Time, Ingredients, or Tools",
-      description:
-        "One-tap sorting by quickest cook time, fewest ingredients, or fewest appliances — plus dynamic Cuisine and Dish Category filters.",
-    },
-    {
-      id: "ft-grocery",
-      tab: "grocery",
-      targetId: "grocery-tracker",
-      badge: "7 / 8 • Closed-Loop Grocery",
-      icon: "shopping_cart",
-      title: "Smart Grocery → Straight to Pantry",
-      description:
-        "Add missing recipe items or your own custom groceries (+). Cross off bought items and move them straight into your Digital Pantry in one tap!",
-    },
-    {
-      id: "ft-credits",
-      tab: "pantry",
-      targetId: null,
-      badge: "8 / 8 • Real Verified Recipes",
-      icon: "favorite",
-      title: "Major Thanks to Our Recipe Sources",
-      description:
-        "Every single one of CincAI's 250 localized recipes is adapted from authentic Malaysian culinary publications and home-cook creators:",
-      isCreditsSlide: true,
-    },
-  ],
-};
+const FULL_MISSION_STEPS: MissionStep[] = [
+  {
+    id: "m1-ai-brain",
+    chapter: "Ch 1/5 · AI Vision",
+    tab: "scanner",
+    targetId: "scanner-deck",
+    badge: "3-Tier Hybrid AI",
+    title: "Meet Your 3-Tier AI Scanner",
+    description:
+      "Snap any ingredient! First our Self-Trained 16-Class Malaysian CNN checks it locally, then MobileNet-1K, and if it's still unsure it escalates to Gemini Vision Cloud. Even if a scan misses, you can re-check with Gemini in one tap!",
+  },
+  {
+    id: "m2-extra-modes",
+    chapter: "Ch 1/5 · AI Vision",
+    tab: "scanner",
+    targetId: "scanner-extra-modes",
+    badge: "Batch · Barcode · Manual",
+    title: "4 Ways to Log Ingredients",
+    description:
+      "Got a whole grocery haul? Use Batch Scan to snap multiple items at once! You can also scan packaged Barcodes, upload from your gallery, or tap Manual for Quick Select & 3-step Custom Entry.",
+  },
+  {
+    id: "m3-try-scan",
+    chapter: "Ch 1/5 · Hands-On",
+    tab: "scanner",
+    targetId: null,
+    isInteractive: true,
+    dockPosition: "top",
+    badge: "Mission 1 · Scan!",
+    title: "Try Scanning Your First Item!",
+    description:
+      "Snap a real ingredient with the shutter — or have nothing nearby? Tap the button below to test-scan a Demo Banana 🍌 and see our live AI HUD in action!",
+    actionButton: "demo-banana",
+  },
+  {
+    id: "m4-popout-add",
+    chapter: "Ch 1/5 · Hands-On",
+    tab: "scanner",
+    targetId: null,
+    isInteractive: true,
+    dockPosition: "top",
+    badge: "Mission 2 · Confirm",
+    title: "Edit, Recheck & Add to Pantry",
+    description:
+      "Here's your scan result! You can adjust portions, tap the unit wheel, or hit Gemini Vision to re-check. Now tap 'Add to Pantry' below to dock it into your kitchen!",
+  },
+  {
+    id: "m5-pantry-tour",
+    chapter: "Ch 2/5 · Pantry",
+    tab: "pantry",
+    targetId: "pantry-summary",
+    badge: "Digital Pantry",
+    title: "Your Smart Digital Pantry",
+    description:
+      "Nice! Your item is now live in your Pantry. Tap any item's photo or name to view full culinary notes, adjust − / + quantities, or tap the unit pill for our Apple-style scroll wheel.",
+  },
+  {
+    id: "m6-generate-cta",
+    chapter: "Ch 2/5 · Pantry",
+    tab: "pantry",
+    targetId: "pantry-summary",
+    isInteractive: true,
+    dockPosition: "bottom",
+    badge: "Mission 3 · Plan",
+    title: "Ready to Cook? Generate Meals!",
+    description:
+      "You can always add more items later. Tap 'Generate Meals' now to pick the Malaysian cuisines & kitchen appliances you want to cook with today!",
+    actionButton: "open-generate",
+  },
+  {
+    id: "m7-cuisine-appliances",
+    chapter: "Ch 3/5 · Cook",
+    tab: "cook-now",
+    mealStep: "cuisines",
+    targetId: null,
+    isInteractive: true,
+    dockPosition: "top",
+    badge: "Mission 4 · Customize",
+    title: "Pick Cuisines & Appliances",
+    description:
+      "Tap your favorite cuisines, hit Next to toggle your kitchen appliances (Wok, Air Fryer, Rice Cooker, etc.), then generate your personalized recipe list!",
+  },
+  {
+    id: "m8-explore-all",
+    chapter: "Ch 3/5 · Cook",
+    tab: "cook-now",
+    cookMode: "meals-to-ingredients",
+    mealStep: "recipes",
+    targetId: "cook-mode-switch",
+    badge: "My Kitchen vs Explore All",
+    title: "Only 1 Item? Meet Explore All!",
+    description:
+      "My Kitchen Match needs ≥75% of a dish's ingredients — so with just 1 item it starts empty. No worries! Switch to 'Explore All' anytime to search, sort & filter all 250 authentic Malaysian recipes!",
+  },
+  {
+    id: "m9-stat-grids",
+    chapter: "Ch 3/5 · Cook",
+    tab: "cook-now",
+    cookMode: "meals-to-ingredients",
+    mealStep: "recipes",
+    targetId: "recipe-stat-grid",
+    badge: "Smart Fuzzy Scoring",
+    title: "What Every Colored Square Means",
+    description:
+      "Tap any dish to cook immediately — at the final Finish step we'll auto-deduct used items from your Pantry! Missing ingredients? Tap 'Shop Missing' inside any recipe to send them straight to Grocery.",
+    isStatGridExplainer: true,
+  },
+  {
+    id: "m10-grocery-add",
+    chapter: "Ch 4/5 · Grocery",
+    tab: "grocery",
+    targetId: null,
+    isInteractive: true,
+    dockPosition: "top",
+    badge: "Mission 5 · Grocery",
+    title: "Add 1 Item to Your Grocery List",
+    description:
+      "Tap the green '+' button at the bottom-right to add a custom item of your own (or tap Quick Demo Garlic 🧄 below)!",
+    actionButton: "demo-grocery",
+  },
+  {
+    id: "m11-grocery-check",
+    chapter: "Ch 4/5 · Grocery",
+    tab: "grocery",
+    targetId: null,
+    isInteractive: true,
+    dockPosition: "top",
+    badge: "Mission 6 · Restock",
+    title: "Cross Off & Send to Pantry!",
+    description:
+      "Tap the circle checkbox on any grocery item to cross it off as bought — then tap 'Move to Pantry' to restock your Digital Pantry in one click!",
+  },
+  {
+    id: "m12-real-sources",
+    chapter: "Ch 5/5 · Authentic",
+    tab: "cook-now",
+    cookMode: "meals-to-ingredients",
+    mealStep: "recipes",
+    targetId: null,
+    badge: "0% AI-Generated Recipes",
+    title: "100% Real Local Malaysian Recipes",
+    description:
+      "None of our 250 recipes are AI-hallucinated — every dish is sourced from trusted Malaysian cooks so measurements & safety are real, with direct source links inside every recipe. Plus, your generated meal plan stays saved until you tap Regenerate!",
+    isSourcesSlide: true,
+  },
+  {
+    id: "m13-theme-finale",
+    chapter: "Ch 5/5 · All Set!",
+    tab: "pantry",
+    targetId: null,
+    badge: "Mission Complete! 🎉",
+    title: "Pick Your Style & Enjoy CincAI!",
+    description:
+      "You've mastered Scan, Pantry, Fuzzy Cook & Smart Grocery! Try switching themes live below, then start cooking zero-waste!",
+    isThemeFinale: true,
+  },
+];
+
+const CRAVING_FAST_TRACK_IDS = [
+  "m8-explore-all",
+  "m9-stat-grids",
+  "m10-grocery-add",
+  "m11-grocery-check",
+  "m12-real-sources",
+  "m13-theme-finale",
+];
 
 interface OnboardingSpotlightProps {
   containerRef: React.RefObject<HTMLDivElement | null>;
   themeId: ThemeId;
-  onNavigateStep: (tab: TourTabId, cookMode?: TourCookMode) => void;
-  onComplete: (destinationTab?: TourTabId, cookMode?: TourCookMode) => void;
-}
-
-interface SpotlightRect {
-  top: number;
-  left: number;
-  width: number;
-  height: number;
-  shellHeight: number;
+  liveState: OnboardingLiveState;
+  onNavigateStep: (tab: TourTabId, cookMode?: TourCookMode, mealStep?: TourMealStep) => void;
+  onTriggerDemoBanana: () => void;
+  onAddDemoGroceryItem: () => void;
+  onSelectTheme: (theme: ThemeId) => void;
+  onComplete: (options?: {
+    destinationTab?: TourTabId;
+    cookMode?: TourCookMode;
+    clearDemoItems?: boolean;
+  }) => void;
 }
 
 export default function OnboardingSpotlight({
   containerRef,
   themeId,
+  liveState,
   onNavigateStep,
+  onTriggerDemoBanana,
+  onAddDemoGroceryItem,
+  onSelectTheme,
   onComplete,
 }: OnboardingSpotlightProps) {
   const palette = getThemePalette(themeId);
   const [selectedFlow, setSelectedFlow] = useState<OnboardingFlowId | null>(null);
-  const [stepIdx, setStepIdx] = useState<number>(0);
-  const [spotRect, setSpotRect] = useState<SpotlightRect | null>(null);
-  const [isClosing, setIsClosing] = useState<boolean>(false);
+  const [stepIdx, setStepIdx] = useState(0);
+  const [clearDemoOnFinish, setClearDemoOnFinish] = useState(false);
+  const [targetRect, setTargetRect] = useState<{
+    top: number;
+    left: number;
+    width: number;
+    height: number;
+  } | null>(null);
+  const [containerHeight, setContainerHeight] = useState(760);
 
-  const steps = selectedFlow ? FLOW_STEPS[selectedFlow] : [];
-  const currentStep = steps[stepIdx] ?? null;
+  // Baseline counters captured when entering interactive steps so we auto-advance accurately
+  const baselineRef = useRef<{ pantryCount: number; groceryCount: number }>({
+    pantryCount: liveState.pantryCount,
+    groceryCount: liveState.groceryCount,
+  });
 
-  // Navigate host app to the active step's tab/mode & measure the [data-tour] target rect
+  const activeSteps = selectedFlow
+    ? selectedFlow === "full-mission"
+      ? FULL_MISSION_STEPS
+      : FULL_MISSION_STEPS.filter((s) => CRAVING_FAST_TRACK_IDS.includes(s.id))
+    : [];
+  const currentStep = selectedFlow ? activeSteps[stepIdx] ?? null : null;
+
+  // Navigate to the required tab/mode whenever currentStep changes
   useEffect(() => {
     if (!currentStep) return;
+    baselineRef.current = {
+      pantryCount: liveState.pantryCount,
+      groceryCount: liveState.groceryCount,
+    };
+    onNavigateStep(currentStep.tab, currentStep.cookMode, currentStep.mealStep);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentStep?.id, selectedFlow]);
 
-    onNavigateStep(currentStep.tab, currentStep.cookMode);
+  // Auto-advance interactive missions as the user performs real actions!
+  useEffect(() => {
+    if (!currentStep || !currentStep.isInteractive) return;
 
-    if (!currentStep.targetId) {
+    if (currentStep.id === "m3-try-scan" && liveState.showPopOutCard) {
+      setStepIdx((i) => Math.min(activeSteps.length - 1, i + 1));
+    } else if (
+      currentStep.id === "m4-popout-add" &&
+      liveState.pantryCount > baselineRef.current.pantryCount &&
+      !liveState.showPopOutCard
+    ) {
+      setStepIdx((i) => Math.min(activeSteps.length - 1, i + 1));
+    } else if (
+      currentStep.id === "m6-generate-cta" &&
+      liveState.activeTab === "cook-now" &&
+      (liveState.mealFlowStep === "cuisines" || liveState.mealFlowStep === "appliances")
+    ) {
+      setStepIdx((i) => Math.min(activeSteps.length - 1, i + 1));
+    } else if (
+      currentStep.id === "m7-cuisine-appliances" &&
+      liveState.activeTab === "cook-now" &&
+      liveState.mealFlowStep === "recipes"
+    ) {
+      setStepIdx((i) => Math.min(activeSteps.length - 1, i + 1));
+    } else if (
+      currentStep.id === "m10-grocery-add" &&
+      liveState.groceryCount > baselineRef.current.groceryCount
+    ) {
+      setStepIdx((i) => Math.min(activeSteps.length - 1, i + 1));
+    } else if (
+      currentStep.id === "m11-grocery-check" &&
+      liveState.pantryCount > baselineRef.current.pantryCount
+    ) {
+      setStepIdx((i) => Math.min(activeSteps.length - 1, i + 1));
+    }
+  }, [currentStep, liveState, activeSteps.length]);
+
+  // Measure highlighted element for Spotlight steps
+  useEffect(() => {
+    if (!currentStep || !currentStep.targetId || currentStep.isInteractive) {
+      setTargetRect(null);
       return;
     }
-
     const measure = () => {
-      const shell = containerRef.current;
-      if (!shell || !currentStep.targetId) return;
-      const target = shell.querySelector(
+      const container = containerRef.current;
+      if (!container) return;
+      const cRect = container.getBoundingClientRect();
+      setContainerHeight(cRect.height);
+      const target = container.querySelector(
         `[data-tour="${currentStep.targetId}"]`
       ) as HTMLElement | null;
       if (!target) {
-        setSpotRect(null);
+        setTargetRect(null);
         return;
       }
-
-      const shellRect = shell.getBoundingClientRect();
-      const targetRect = target.getBoundingClientRect();
-
-      // Only accept rect if horizontally inside the phone shell (tab carousel finished sliding)
-      if (targetRect.right < shellRect.left + 8 || targetRect.left > shellRect.right - 8) {
+      const tRect = target.getBoundingClientRect();
+      if (tRect.width === 0 || tRect.height === 0) {
+        setTargetRect(null);
         return;
       }
-
       const pad = 6;
-      const left = Math.max(4, targetRect.left - shellRect.left - pad);
-      const top = Math.max(4, targetRect.top - shellRect.top - pad);
-      const width = Math.min(shellRect.width - left - 4, targetRect.width + pad * 2);
-      const height = Math.min(shellRect.height - top - 4, targetRect.height + pad * 2);
-
-      setSpotRect({
-        top,
-        left,
-        width,
-        height,
-        shellHeight: shellRect.height,
+      setTargetRect({
+        top: Math.max(8, tRect.top - cRect.top - pad),
+        left: Math.max(8, tRect.left - cRect.left - pad),
+        width: Math.min(cRect.width - 16, tRect.width + pad * 2),
+        height: Math.min(cRect.height - 16, tRect.height + pad * 2),
       });
     };
 
-    const t1 = setTimeout(measure, 90);
-    const t2 = setTimeout(measure, 440);
+    const t1 = setTimeout(measure, 240);
+    const t2 = setTimeout(measure, 500);
     window.addEventListener("resize", measure);
     return () => {
       clearTimeout(t1);
       clearTimeout(t2);
       window.removeEventListener("resize", measure);
     };
-  }, [currentStep, containerRef, onNavigateStep]);
-
-  const finishTour = (destTab?: TourTabId, cookMode?: TourCookMode) => {
-    if (isClosing) return;
-    setIsClosing(true);
-    setTimeout(() => {
-      onComplete(destTab, cookMode);
-    }, 240);
-  };
+  }, [currentStep, containerRef]);
 
   const handleStartFlow = (flow: OnboardingFlowId) => {
     setSelectedFlow(flow);
     setStepIdx(0);
-    setSpotRect(null);
   };
 
   const handleNext = () => {
-    if (!selectedFlow) return;
-    if (stepIdx < steps.length - 1) {
-      setStepIdx((i) => i + 1);
+    if (stepIdx < activeSteps.length - 1) {
+      setStepIdx((prev) => prev + 1);
     } else {
-      // Drop user right onto the best starting screen for their chosen path
-      if (selectedFlow === "dont-know") {
-        finishTour("scanner");
-      } else if (selectedFlow === "know-craving") {
-        finishTour("cook-now", "meals-to-ingredients");
-      } else {
-        finishTour("pantry");
-      }
+      onComplete({
+        destinationTab: "pantry",
+        clearDemoItems: clearDemoOnFinish,
+      });
     }
   };
 
-  const handleBack = () => {
+  const handlePrev = () => {
     if (stepIdx > 0) {
-      setStepIdx((i) => i - 1);
+      setStepIdx((prev) => prev - 1);
     } else {
       setSelectedFlow(null);
-      setSpotRect(null);
     }
   };
 
   // =========================================================================
-  // PHASE 1: BOTTOM SLIDE-UP 3-PATH CHOOSER
-  // (1 Wide Horizontal Rectangle on Top + 2 Equal Squares Underneath)
+  // 1. PLAYFUL MASCOT WELCOME SPLASH (Beat 1)
   // =========================================================================
   if (!selectedFlow || !currentStep) {
     return (
       <div
-        className={`absolute inset-0 z-[60] bg-black/50 backdrop-blur-[2px] flex flex-col justify-end overflow-hidden ${
-          isClosing ? "animate-modal-backdrop-out" : "animate-modal-backdrop-in"
-        }`}
+        className="absolute inset-0 z-[60] bg-black/55 backdrop-blur-[3px] flex flex-col justify-end sm:justify-center sm:items-center p-0 sm:p-5 overflow-hidden animate-modal-backdrop-in"
         role="dialog"
         aria-modal="true"
         aria-label="CincAI Onboarding"
       >
-        <div
-          className={`w-full bg-[var(--zw-bg)] rounded-t-[34px] neo-raised p-4 pb-5 flex flex-col gap-3.5 shadow-2xl ${
-            isClosing ? "animate-modal-sheet-slide-out" : "animate-modal-sheet-bounce-in"
-          }`}
-        >
-          <div className="w-10 h-1 neo-sunken rounded-full mx-auto" />
+        <div className="w-full sm:max-w-[420px] bg-[var(--zw-bg)] rounded-t-[32px] sm:rounded-[32px] neo-raised px-5 pt-4 pb-6 flex flex-col gap-4 shadow-2xl animate-modal-sheet-bounce-in">
+          <div className="w-10 h-1 neo-sunken rounded-full mx-auto sm:hidden" />
 
-          {/* Header */}
-          <div className="flex items-start justify-between gap-2">
-            <div>
-              <span
-                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider text-white mb-1"
-                style={{ backgroundColor: palette.primaryBg }}
-              >
-                <span className="material-symbols-outlined" style={{ fontSize: "11px" }}>
-                  waving_hand
-                </span>
-                <span>Welcome to CincAI</span>
+          {/* Mascot Hero Header */}
+          <div className="flex flex-col items-center text-center gap-2">
+            <div className="relative">
+              <div className="w-20 h-20 rounded-3xl overflow-hidden shadow-lg border-2 border-white/80 bg-[#EA580C] p-0.5 animate-pop-up">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src="/icons/icon-192.png"
+                  alt="CincAI Mascot"
+                  className="w-full h-full object-cover rounded-[20px]"
+                />
+              </div>
+              <span className="absolute -bottom-1 -right-2 px-2 py-0.5 rounded-full bg-[#004730] text-white text-[9.5px] font-black shadow-sm">
+                Hai! 👋
               </span>
-              <h2 className="text-[16px] font-extrabold text-foreground leading-tight">
-                How would you like to start?
+            </div>
+
+            <div>
+              <h2 className="text-lg font-black text-foreground tracking-tight">
+                Welcome to CincAI!
               </h2>
-              <p className="text-[10.5px] font-medium text-muted mt-0.5">
-                Pick a guided spotlight tour — we&apos;ll highlight each feature live.
+              <p className="text-xs font-medium text-muted leading-relaxed mt-1 max-w-[320px]">
+                Your playful Malaysian AI kitchen buddy — scan ingredients, track your Digital
+                Pantry, and cook <strong className="text-[#004730]">250 real local recipes</strong>{" "}
+                with zero food waste!
               </p>
             </div>
-            <button
-              onClick={() => finishTour()}
-              className="w-8 h-8 rounded-full neo-raised-sm flex items-center justify-center text-muted hover:text-foreground active:scale-90 transition-all cursor-pointer shrink-0"
-              type="button"
-              aria-label="Skip Onboarding"
-            >
-              <span className="material-symbols-outlined text-base">close</span>
-            </button>
           </div>
 
-          {/* 1. BIG LONG HORIZONTAL RECTANGLE: Full App Tour & All Perks */}
-          <button
-            onClick={() => handleStartFlow("full-tour")}
-            data-onboarding-flow="full-tour"
-            className="w-full rounded-2xl p-3.5 text-left text-white flex items-center justify-between gap-3 shadow-md active:scale-[0.98] transition-all cursor-pointer"
-            style={{
-              background: "linear-gradient(135deg, #004730 0%, #006948 100%)",
-            }}
-            type="button"
-          >
-            <div className="flex items-center gap-3 min-w-0">
-              <div className="w-11 h-11 rounded-2xl bg-white/15 flex items-center justify-center shrink-0">
-                <span className="material-symbols-outlined text-2xl text-amber-300">
-                  auto_awesome
-                </span>
-              </div>
-              <div className="min-w-0">
-                <div className="text-[13px] font-extrabold leading-tight">
-                  Full App Tour &amp; All Perks
-                </div>
-                <p className="text-[10px] text-emerald-100/90 font-medium leading-snug mt-0.5">
-                  All 4 scan modes, sorting, smart grocery → pantry sync &amp; recipe credits
-                </p>
-              </div>
-            </div>
-            <span className="w-7 h-7 rounded-full bg-white/15 flex items-center justify-center shrink-0">
-              <span className="material-symbols-outlined text-base text-white">arrow_forward</span>
-            </span>
-          </button>
-
-          {/* 2. TWO SIDE-BY-SIDE SQUARES: Two Core User Flows */}
-          <div className="grid grid-cols-2 gap-3">
-            {/* Left Square: Don't Know What to Cook */}
+          {/* 2 Fun Entry Paths */}
+          <div className="flex flex-col gap-2.5">
             <button
-              onClick={() => handleStartFlow("dont-know")}
-              data-onboarding-flow="dont-know"
-              className="aspect-square rounded-2xl p-3.5 neo-raised-sm hover:translate-y-[-2px] active:scale-[0.97] transition-all cursor-pointer flex flex-col justify-between text-left"
+              data-testid="onboarding-start-mission"
+              onClick={() => handleStartFlow("full-mission")}
+              className="w-full p-3.5 rounded-2xl text-white text-left flex items-center gap-3 active:scale-[0.98] transition-all cursor-pointer shadow-lg"
+              style={{ backgroundColor: palette.primaryBg }}
               type="button"
             >
-              <div className="w-10 h-10 rounded-2xl neo-sunken flex items-center justify-center text-[#004730]">
-                <span className="material-symbols-outlined text-xl">kitchen</span>
+              <div className="w-10 h-10 rounded-xl bg-white/15 flex items-center justify-center text-xl shrink-0">
+                🚀
               </div>
-              <div>
-                <span className="text-[9px] font-black uppercase tracking-wider text-[#006948]">
-                  Pantry First
-                </span>
-                <div className="text-[12.5px] font-extrabold text-foreground leading-snug mt-0.5">
-                  Don&apos;t Know What to Cook?
+              <div className="flex-1 min-w-0">
+                <div className="flex items-center gap-1.5">
+                  <span className="text-xs font-black">Start Interactive Mission</span>
+                  <span className="px-1.5 py-0.5 rounded-full bg-white/20 text-[8.5px] font-extrabold uppercase">
+                    Fun · 60s
+                  </span>
                 </div>
-                <p className="text-[9.5px] text-muted font-medium leading-snug mt-1">
-                  Add stock → get ≥75% ready recipes → cook
+                <p className="text-[10.5px] text-white/85 leading-snug mt-0.5">
+                  Try scanning a demo banana, stock your pantry, explore recipes &amp; test grocery!
                 </p>
               </div>
+              <span className="material-symbols-outlined text-lg shrink-0">arrow_forward</span>
             </button>
 
-            {/* Right Square: Know What You Want to Cook */}
             <button
+              data-testid="onboarding-know-craving"
               onClick={() => handleStartFlow("know-craving")}
-              data-onboarding-flow="know-craving"
-              className="aspect-square rounded-2xl p-3.5 neo-raised-sm hover:translate-y-[-2px] active:scale-[0.97] transition-all cursor-pointer flex flex-col justify-between text-left"
+              className="w-full p-3 rounded-2xl neo-raised-sm text-left flex items-center gap-3 active:scale-[0.98] transition-all cursor-pointer"
               type="button"
             >
-              <div className="w-10 h-10 rounded-2xl neo-sunken flex items-center justify-center text-[#EA580C]">
-                <span className="material-symbols-outlined text-xl">explore</span>
+              <div className="w-10 h-10 rounded-xl neo-sunken flex items-center justify-center text-xl shrink-0">
+                🍜
               </div>
-              <div>
-                <span className="text-[9px] font-black uppercase tracking-wider text-[#EA580C]">
-                  Craving First
+              <div className="flex-1 min-w-0">
+                <span className="text-xs font-extrabold text-foreground block">
+                  I Already Know What I Want to Cook
                 </span>
-                <div className="text-[12.5px] font-extrabold text-foreground leading-snug mt-0.5">
-                  Know What You Want?
-                </div>
-                <p className="text-[9.5px] text-muted font-medium leading-snug mt-1">
-                  Search Explore All → send missing items to Grocery
+                <p className="text-[10.5px] text-muted leading-snug mt-0.5">
+                  Jump straight to Explore All, Fuzzy Cook Score, Shop Missing &amp; Grocery.
                 </p>
               </div>
+              <span className="material-symbols-outlined text-base text-muted shrink-0">
+                chevron_right
+              </span>
             </button>
           </div>
 
           <button
-            onClick={() => finishTour()}
-            className="w-full py-1.5 text-[11px] font-bold text-muted hover:text-foreground transition-colors cursor-pointer"
+            onClick={() => onComplete()}
+            className="text-[11px] font-bold text-muted hover:text-foreground py-1 cursor-pointer self-center"
             type="button"
           >
-            Skip for now
+            Skip Tour — I&apos;ll explore on my own
           </button>
         </div>
       </div>
@@ -494,158 +488,302 @@ export default function OnboardingSpotlight({
   }
 
   // =========================================================================
-  // PHASE 2: LIVE SPOTLIGHT COACH-MARK OVERLAY
+  // 2. INTERACTIVE NON-BLOCKING MASCOT COACH BAR (Hands-on Missions!)
   // =========================================================================
-  const isLastStep = stepIdx === steps.length - 1;
-  const placeCardAbove =
-    spotRect !== null && spotRect.top + spotRect.height / 2 > spotRect.shellHeight * 0.48;
-
-  const finalCtaLabel =
-    selectedFlow === "dont-know"
-      ? "Start Scanning →"
-      : selectedFlow === "know-craving"
-      ? "Open Explore All →"
-      : "Start Using CincAI";
-
-  return (
-    <div
-      className="absolute inset-0 z-[60] overflow-hidden"
-      role="dialog"
-      aria-modal="true"
-      aria-label="CincAI Guided Spotlight"
-    >
-      {/* Dimmed Backdrop OR Cutout Spotlight Box */}
-      {spotRect && !currentStep.isCreditsSlide ? (
-        <div
-          data-spotlight-cutout={currentStep.targetId || ""}
-          className="absolute rounded-2xl pointer-events-none ring-2 ring-emerald-400/95 transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
-          style={{
-            top: `${spotRect.top}px`,
-            left: `${spotRect.left}px`,
-            width: `${spotRect.width}px`,
-            height: `${spotRect.height}px`,
-            boxShadow: "0 0 0 9999px rgba(15, 23, 42, 0.72)",
-          }}
-        />
-      ) : (
-        <div className="absolute inset-0 bg-slate-900/75 backdrop-blur-[2px]" />
-      )}
-
-      {/* Floating Explanation Card (Positioned Above/Below Spotlight, or Centered for Credits) */}
+  if (currentStep.isInteractive) {
+    const isTop = currentStep.dockPosition !== "bottom";
+    return (
       <div
-        className={`absolute inset-x-3.5 z-10 transition-all duration-300 ${
-          currentStep.isCreditsSlide || !spotRect
-            ? "top-1/2 -translate-y-1/2"
-            : ""
+        data-testid="onboarding-interactive-coach"
+        className={`absolute inset-x-0 z-[65] px-3 pointer-events-none flex justify-center ${
+          isTop ? "top-3" : "bottom-[82px]"
         }`}
-        style={
-          !currentStep.isCreditsSlide && spotRect
-            ? placeCardAbove
-              ? { bottom: `${Math.max(16, spotRect.shellHeight - spotRect.top + 12)}px` }
-              : { top: `${Math.min(spotRect.shellHeight - 210, spotRect.top + spotRect.height + 12)}px` }
-            : undefined
-        }
       >
-        <div
-          key={currentStep.id}
-          className="w-full rounded-3xl bg-[var(--zw-bg)] neo-raised p-4 shadow-2xl flex flex-col gap-2.5 animate-pop-up"
-        >
-          {/* Top Meta Row */}
-          <div className="flex items-center justify-between gap-2">
-            <span
-              className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[9.5px] font-black text-white"
-              style={{ backgroundColor: palette.primaryBg }}
-            >
-              <span className="material-symbols-outlined" style={{ fontSize: "12px" }}>
-                {currentStep.icon}
-              </span>
-              <span>{currentStep.badge}</span>
-            </span>
-
-            <div className="flex items-center gap-1.5">
-              <button
-                onClick={() => {
-                  setSelectedFlow(null);
-                  setSpotRect(null);
-                }}
-                className="px-2 py-0.5 rounded-lg neo-raised-sm text-[9.5px] font-bold text-muted hover:text-foreground cursor-pointer"
-                type="button"
-              >
-                Menu
-              </button>
-              <button
-                onClick={() => finishTour()}
-                className="w-6 h-6 rounded-full neo-raised-sm flex items-center justify-center text-muted hover:text-foreground cursor-pointer"
-                type="button"
-                aria-label="Close Tour"
-              >
-                <span className="material-symbols-outlined text-xs">close</span>
-              </button>
+        <div className="pointer-events-auto w-full max-w-[420px] rounded-2xl bg-[#004730] text-white p-3.5 shadow-2xl border border-emerald-400/35 flex flex-col gap-2.5 animate-pop-up">
+          {/* Header Row */}
+          <div className="flex items-start gap-2.5">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/icons/icon-192.png"
+              alt="CincAI Coach"
+              className="w-10 h-10 rounded-xl border border-white/25 shrink-0 shadow-sm bg-[#EA580C]"
+            />
+            <div className="flex-1 min-w-0">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[9.5px] font-extrabold uppercase tracking-wider text-emerald-300">
+                  {currentStep.chapter} · {currentStep.badge}
+                </span>
+                <button
+                  onClick={() => onComplete()}
+                  className="text-[10px] font-bold text-white/70 hover:text-white cursor-pointer"
+                  type="button"
+                >
+                  Skip
+                </button>
+              </div>
+              <h3 className="text-xs font-black leading-tight mt-0.5">{currentStep.title}</h3>
+              <p className="text-[11px] text-emerald-50/90 leading-snug mt-1">
+                {currentStep.description}
+              </p>
             </div>
           </div>
 
-          {/* Title & Description */}
-          <div>
-            <h3 className="text-[14px] font-extrabold text-foreground leading-snug">
-              {currentStep.title}
-            </h3>
-            <p className="text-[11px] font-medium text-muted leading-relaxed mt-1">
-              {currentStep.description}
-            </p>
+          {/* Interactive Helper CTA + Back/Next Controls */}
+          <div className="flex items-center justify-between gap-2 pt-1 border-t border-white/15">
+            <div className="flex items-center gap-1.5 flex-wrap">
+              {currentStep.actionButton === "demo-banana" && (
+                <button
+                  data-testid="onboarding-demo-banana-btn"
+                  onClick={onTriggerDemoBanana}
+                  className="px-3 py-1.5 rounded-xl bg-[#EA580C] hover:bg-[#c2410c] text-white text-[11px] font-black inline-flex items-center gap-1 shadow-md active:scale-95 transition-all cursor-pointer"
+                  type="button"
+                >
+                  <span>🍌 Try Demo Banana</span>
+                </button>
+              )}
+              {currentStep.actionButton === "demo-grocery" && (
+                <button
+                  data-testid="onboarding-demo-grocery-btn"
+                  onClick={onAddDemoGroceryItem}
+                  className="px-3 py-1.5 rounded-xl bg-[#EA580C] hover:bg-[#c2410c] text-white text-[11px] font-black inline-flex items-center gap-1 shadow-md active:scale-95 transition-all cursor-pointer"
+                  type="button"
+                >
+                  <span>🧄 Quick Demo Garlic</span>
+                </button>
+              )}
+              {currentStep.actionButton === "open-generate" && (
+                <button
+                  onClick={() => {
+                    onNavigateStep("cook-now", undefined, "cuisines");
+                    setStepIdx((i) => Math.min(activeSteps.length - 1, i + 1));
+                  }}
+                  className="px-3 py-1.5 rounded-xl bg-[#EA580C] text-white text-[11px] font-black inline-flex items-center gap-1 shadow-md active:scale-95 transition-all cursor-pointer"
+                  type="button"
+                >
+                  <span>✨ Generate Meals</span>
+                </button>
+              )}
+              {currentStep.id === "m11-grocery-check" && liveState.groceryCheckedCount > 0 && (
+                <span className="px-2 py-1 rounded-lg bg-emerald-400/20 text-emerald-200 text-[10px] font-extrabold">
+                  ✓ Crossed off! Now tap Move to Pantry
+                </span>
+              )}
+            </div>
+
+            <div className="flex items-center gap-1.5 shrink-0">
+              <button
+                onClick={handlePrev}
+                className="px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-[10.5px] font-bold text-white cursor-pointer"
+                type="button"
+              >
+                Back
+              </button>
+              <button
+                data-testid="onboarding-next-btn"
+                onClick={handleNext}
+                className="px-3 py-1.5 rounded-xl bg-white text-[#004730] text-[10.5px] font-black cursor-pointer active:scale-95 transition-all"
+                type="button"
+              >
+                Next →
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // =========================================================================
+  // 3. SPOTLIGHT / CENTERED SHOWCASE CARD (Explanatory, Sources, Theme Finale)
+  // =========================================================================
+  const isCentered = !targetRect || currentStep.isSourcesSlide || currentStep.isThemeFinale;
+  const placeCardAbove =
+    targetRect !== null && targetRect.top + targetRect.height / 2 > containerHeight * 0.52;
+
+  return (
+    <div
+      data-testid="onboarding-spotlight-card"
+      className="absolute inset-0 z-[60] overflow-hidden"
+      role="dialog"
+      aria-modal="true"
+      aria-label={currentStep.title}
+    >
+      {/* Dimmed backdrop or cutout ring */}
+      {targetRect && !isCentered ? (
+        <div
+          className="absolute rounded-2xl pointer-events-none transition-all duration-300 ease-out"
+          style={{
+            top: targetRect.top,
+            left: targetRect.left,
+            width: targetRect.width,
+            height: targetRect.height,
+            boxShadow: "0 0 0 9999px rgba(15, 23, 42, 0.65)",
+            border: "2.5px solid #34D399",
+          }}
+        />
+      ) : (
+        <div className="absolute inset-0 bg-slate-950/65 backdrop-blur-[2px]" />
+      )}
+
+      {/* Mascot Guide Card */}
+      <div
+        className={`absolute inset-x-3.5 flex justify-center transition-all duration-300 ${
+          isCentered
+            ? "top-1/2 -translate-y-1/2"
+            : placeCardAbove
+              ? "top-4"
+              : "bottom-[84px]"
+        }`}
+      >
+        <div className="w-full max-w-[420px] rounded-3xl bg-[var(--zw-bg)] neo-raised p-4 shadow-2xl border border-white/40 flex flex-col gap-3 animate-pop-up max-h-[82vh] overflow-y-auto no-scrollbar">
+          {/* Mascot + Chapter Pill */}
+          <div className="flex items-start gap-3">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/icons/icon-192.png"
+              alt="CincAI Mascot"
+              className="w-11 h-11 rounded-2xl shadow-sm shrink-0 bg-[#EA580C] border border-white/60"
+            />
+            <div className="flex-1 min-w-0">
+              <div className="flex items-center justify-between gap-2">
+                <span className="px-2 py-0.5 rounded-full bg-[#004730]/10 text-[#004730] text-[9.5px] font-black uppercase tracking-wide">
+                  {currentStep.chapter} · {currentStep.badge}
+                </span>
+                <button
+                  onClick={() => onComplete()}
+                  className="text-[10.5px] font-bold text-muted hover:text-foreground cursor-pointer"
+                  type="button"
+                >
+                  Skip
+                </button>
+              </div>
+              <h3 className="text-sm font-black text-foreground leading-tight mt-1">
+                {currentStep.title}
+              </h3>
+            </div>
           </div>
 
-          {/* Recipe Source Credits Grid (Credits Slide Only) */}
-          {currentStep.isCreditsSlide && (
-            <div className="rounded-2xl neo-sunken p-2.5 flex flex-col gap-2">
+          <p className="text-xs font-medium text-muted leading-relaxed">
+            {currentStep.description}
+          </p>
+
+          {/* 2x2 Stat Grid Visual Legend (Beat 12) */}
+          {currentStep.isStatGridExplainer && (
+            <div className="grid grid-cols-2 gap-2">
+              <div className="rounded-xl bg-[#EA580C] text-white p-2.5 flex items-center gap-2">
+                <span className="text-base font-black">8</span>
+                <div className="leading-tight">
+                  <div className="text-[10px] font-black uppercase">Ingr. Needed</div>
+                  <div className="text-[9px] text-white/85">Total dish ingredients</div>
+                </div>
+              </div>
+              <div className="rounded-xl bg-[#004730] text-white p-2.5 flex items-center gap-2">
+                <span className="text-base font-black">20m</span>
+                <div className="leading-tight">
+                  <div className="text-[10px] font-black uppercase">Est. Time</div>
+                  <div className="text-[9px] text-white/85">Prep + cooking time</div>
+                </div>
+              </div>
+              <div className="rounded-xl bg-[#1D4ED8] text-white p-2.5 flex items-center gap-2">
+                <span className="text-base font-black">90</span>
+                <div className="leading-tight">
+                  <div className="text-[10px] font-black uppercase">Cook Score</div>
+                  <div className="text-[9px] text-white/85">Fuzzy Logic readiness</div>
+                </div>
+              </div>
+              <div className="rounded-xl bg-[#0F766E] text-white p-2.5 flex items-center gap-2">
+                <span className="text-base font-black">85</span>
+                <div className="leading-tight">
+                  <div className="text-[10px] font-black uppercase">% Ready</div>
+                  <div className="text-[9px] text-white/85">Already in your Pantry</div>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* 100% Real Malaysian Recipe Sources Grid (Beats 19 & 20) */}
+          {currentStep.isSourcesSlide && (
+            <div className="rounded-2xl neo-sunken p-3 flex flex-col gap-2">
+              <div className="flex items-center justify-between text-[10px] font-extrabold text-[#004730] uppercase tracking-wider">
+                <span>Trusted Local Recipe Sources (250 Dishes)</span>
+                <span>0% AI-Generated</span>
+              </div>
               <div className="flex flex-wrap gap-1.5">
                 {RECIPE_SOURCES.map((src) => (
                   <span
                     key={src.name}
-                    className="px-2 py-0.5 rounded-full bg-white/80 text-[#004730] text-[9.5px] font-extrabold shadow-2xs"
+                    className="px-2 py-1 rounded-lg bg-white/80 text-[10px] font-bold text-foreground border border-black/5"
                   >
-                    {src.name} ({src.count})
+                    {src.name}{" "}
+                    <span className="text-[#006948] font-extrabold">({src.count})</span>
                   </span>
                 ))}
               </div>
-              <p className="text-[9.5px] font-semibold text-muted leading-snug">
-                Plus Nyonya Cooking, I Love Borneo, Periuk.my, Sesudu, Sarawak Fruit &amp; Bakeomaniac — thank you for keeping Malaysian home cooking alive!
-              </p>
             </div>
           )}
 
-          {/* Progress Dots + Back / Next Buttons */}
-          <div className="flex items-center justify-between gap-2 pt-1">
-            <button
-              onClick={handleBack}
-              className="px-3 py-2 rounded-xl neo-button text-[11px] font-extrabold text-foreground inline-flex items-center gap-1 active:scale-95 transition-all cursor-pointer"
-              type="button"
-            >
-              <span className="material-symbols-outlined text-sm">arrow_back</span>
-              <span>Back</span>
-            </button>
+          {/* Live Theme Picker Finale (Beat 21) */}
+          {currentStep.isThemeFinale && (
+            <div className="flex flex-col gap-2.5">
+              <div className="grid grid-cols-2 gap-2">
+                {THEME_OPTIONS.map((t) => {
+                  const active = themeId === t.id;
+                  return (
+                    <button
+                      key={t.id}
+                      onClick={() => onSelectTheme(t.id)}
+                      className={`p-2.5 rounded-2xl text-left flex items-center gap-2 transition-all cursor-pointer active:scale-95 ${
+                        active
+                          ? "bg-[#004730] text-white shadow-md ring-2 ring-[#004730]"
+                          : "neo-raised-sm text-foreground"
+                      }`}
+                      type="button"
+                    >
+                      <span
+                        className="w-6 h-6 rounded-full border border-white/60 shrink-0 shadow-xs"
+                        style={{ backgroundColor: t.swatches[0] }}
+                      />
+                      <span className="text-[11px] font-extrabold truncate">{t.name}</span>
+                    </button>
+                  );
+                })}
+              </div>
 
-            <div className="flex items-center gap-1">
-              {steps.map((s, idx) => (
-                <span
-                  key={s.id}
-                  className={`h-1.5 rounded-full transition-all ${
-                    idx === stepIdx ? "w-4 bg-[#006948]" : "w-1.5 bg-slate-400/40"
-                  }`}
+              <label className="flex items-center gap-2 px-2 py-1.5 rounded-xl neo-sunken cursor-pointer text-[11px] font-semibold text-foreground">
+                <input
+                  type="checkbox"
+                  checked={clearDemoOnFinish}
+                  onChange={(e) => setClearDemoOnFinish(e.target.checked)}
+                  className="accent-[#004730] w-4 h-4 rounded cursor-pointer"
                 />
-              ))}
+                <span>Clear demo items so I start with a clean Pantry</span>
+              </label>
             </div>
+          )}
 
-            <button
-              onClick={handleNext}
-              className="px-3.5 py-2 rounded-xl text-white text-[11px] font-extrabold inline-flex items-center gap-1 shadow-sm active:scale-95 transition-all cursor-pointer"
-              style={{ backgroundColor: palette.primaryBg }}
-              type="button"
-            >
-              <span>{isLastStep ? finalCtaLabel : "Next"}</span>
-              {!isLastStep && (
-                <span className="material-symbols-outlined text-sm">arrow_forward</span>
-              )}
-            </button>
+          {/* Progress Dots + Navigation Footer */}
+          <div className="flex items-center justify-between gap-2 pt-1.5 border-t border-black/5">
+            <span className="font-mono text-[10px] font-extrabold text-muted">
+              {stepIdx + 1} / {activeSteps.length}
+            </span>
+
+            <div className="flex items-center gap-2">
+              <button
+                onClick={handlePrev}
+                className="px-3 py-2 rounded-xl neo-raised-sm text-xs font-bold text-foreground cursor-pointer active:scale-95"
+                type="button"
+              >
+                Back
+              </button>
+              <button
+                data-testid="onboarding-next-btn"
+                onClick={handleNext}
+                className="px-4 py-2 rounded-xl bg-[#004730] text-white text-xs font-extrabold shadow-sm cursor-pointer active:scale-95 transition-all"
+                type="button"
+              >
+                {currentStep.isThemeFinale ? "Let's Cook! 🎉" : "Next →"}
+              </button>
+            </div>
           </div>
         </div>
       </div>
