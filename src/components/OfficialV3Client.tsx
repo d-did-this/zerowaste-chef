@@ -269,6 +269,41 @@ export default function OfficialV3Client() {
     showToast("Added Garlic to your Grocery List!");
   }, []);
 
+  const handleStockDemoDish = useCallback(() => {
+    const currentPantry = getPantryItems();
+    const snap =
+      generatedSnapshot ??
+      buildGeneratedRecipeSnapshot(cuisinesState, appliancesState, currentPantry, 75);
+    const targetRecipe = snap.allExploreScored[0];
+    if (!targetRecipe) return;
+
+    let added = 0;
+    for (const ing of targetRecipe.analysis.missingItems) {
+      savePantryItem({
+        name: ing.cleanName,
+        nameMalay: ing.cleanName,
+        category: "Produce",
+        quantity: 2,
+        unit: "pcs",
+        emoji: "🥘",
+        confidence: 100,
+        engineUsed: "Demo Onboarding Scan",
+        culinaryNote: `Stocked for ${targetRecipe.name} (Onboarding Demo)`,
+      });
+      added++;
+    }
+    const nextPantry = getPantryItems();
+    setCards(nextPantry);
+    setGeneratedSnapshot(
+      buildGeneratedRecipeSnapshot(cuisinesState, appliancesState, nextPantry, 75)
+    );
+    showToast(
+      added > 0
+        ? `Stocked ${added} items for ${targetRecipe.name} — now 100% Ready! Tap it to cook!`
+        : `${targetRecipe.name} is 100% Ready — tap it to try Finish & auto-deduct!`
+    );
+  }, [generatedSnapshot, cuisinesState, appliancesState]);
+
   // Fullscreen state
   const [isFullscreen, setIsFullscreen] = useState<boolean>(false);
 
@@ -1910,6 +1945,7 @@ export default function OfficialV3Client() {
                 {/* Action Buttons Row */}
                 <div className="grid grid-cols-2 gap-2.5">
                   <button
+                    data-tour="pantry-generate-btn"
                     onClick={startMealFlow}
                     className={`rounded-xl p-2.5 flex items-center justify-center gap-1.5 text-center cursor-pointer group transition-all ${
                       isPandanHero
@@ -1959,7 +1995,10 @@ export default function OfficialV3Client() {
               </section>
 
               {/* 2. Unified Controls Bar: Filter on Left, Sort & Grid/List on Right */}
-              <div className="flex items-center justify-between gap-2 pt-1 pb-1 shrink-0 relative z-30">
+              <div
+                data-tour="pantry-controls"
+                className="flex items-center justify-between gap-2 pt-1 pb-1 shrink-0 relative z-30"
+              >
                 
                 {/* Category Filter Dropdown Trigger */}
                 <div className="relative" onClick={(e) => e.stopPropagation()}>
@@ -2271,12 +2310,13 @@ export default function OfficialV3Client() {
                 </div>
               ) : (
                 <div className={viewMode === "grid" ? "pantry-grid-mode gap-2.5 pb-20" : "flex flex-col gap-2 pb-20"}>
-                  {displayedCards.map((card) => {
+                  {displayedCards.map((card, cardIdx) => {
                     const catVisual = getPantryCategoryVisual(card.category);
                     if (viewMode === "list") {
                       return (
                         <article
                           key={card.id}
+                          data-tour={cardIdx === 0 ? "pantry-first-card" : undefined}
                           data-testid="pantry-list-row"
                           className="neo-pantry-card w-full rounded-2xl px-2.5 py-2 flex items-center gap-2.5"
                         >
@@ -2371,6 +2411,7 @@ export default function OfficialV3Client() {
                     return (
                     <article
                       key={card.id}
+                      data-tour={cardIdx === 0 ? "pantry-first-card" : undefined}
                       className="neo-pantry-card w-full rounded-2xl p-3 flex flex-col gap-2"
                     >
                       <div className="card-media-row flex items-center gap-3">
@@ -3151,6 +3192,7 @@ export default function OfficialV3Client() {
 
                   {/* 5. Add to Pantry Button (Rich Dark Green) */}
                   <button
+                    data-tour="popout-add-pantry"
                     onClick={handleConfirmAddPopOut}
                     disabled={isAddingPopOut}
                     className="w-full shrink-0 h-14 rounded-2xl text-white font-black text-base tracking-wide flex items-center justify-center gap-2.5 cursor-pointer select-none bg-[#004730] hover:bg-[#003824] active:scale-98 transition-all disabled:bg-[#006948]"
@@ -3166,7 +3208,10 @@ export default function OfficialV3Client() {
                   </button>
 
                   {/* 6. Bulging Out Gemini Vision Block: Galaxy Coloured Button */}
-                  <div className="p-3.5 rounded-2xl neo-bulge flex items-center justify-between gap-3 shrink-0">
+                  <div
+                    data-tour="popout-recheck-gemini"
+                    className="p-3.5 rounded-2xl neo-bulge flex items-center justify-between gap-3 shrink-0"
+                  >
                     <div className="flex flex-col min-w-0 text-left pl-1">
                       <span className="text-xs font-black text-foreground truncate">Wrong ingredient?</span>
                       <span className="text-[10px] text-muted font-medium truncate">Re-check with one tap!</span>
@@ -3865,11 +3910,13 @@ export default function OfficialV3Client() {
               showPopOutCard,
               pantryCount: cards.length,
               mealFlowStep,
+              hasOpenRecipe: Boolean(selectedRecipeForDetail),
               groceryCount: groceryItems.length,
               groceryCheckedCount: groceryItems.filter((g) => g.checked).length,
             }}
             onNavigateStep={handleOnboardingNavigate}
             onTriggerDemoBanana={handleTriggerDemoBananaScan}
+            onStockDemoDish={handleStockDemoDish}
             onAddDemoGroceryItem={handleAddDemoGroceryItem}
             onSelectTheme={(next) => {
               handleSelectTheme(next);

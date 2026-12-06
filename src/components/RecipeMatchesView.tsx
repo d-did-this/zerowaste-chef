@@ -718,6 +718,7 @@ function RecipeMatchesView({
                 return (
                   <div
                     key={`${engineMode}-${sortBy}-${r.uid}`}
+                    data-tour={idx === 0 ? "recipe-first-card" : undefined}
                     onClick={() => onSelectRecipe(r)}
                     role="button"
                     tabIndex={0}

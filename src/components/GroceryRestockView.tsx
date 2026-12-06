@@ -596,6 +596,7 @@ export default function GroceryRestockView({
         {/* Option 4 Batch Top Action Card: Appears Only When Items Are Crossed Off */}
         {checkedCount > 0 && headerMode === "none" && (
           <button
+            data-tour="grocery-restock-btn"
             onClick={handleBatchRestockChecked}
             disabled={isDockingToPantry}
             className="w-full rounded-2xl px-3.5 py-2.5 bg-[#004730] text-white flex items-center justify-between gap-2.5 shadow-md active:scale-[0.99] transition-all cursor-pointer animate-pop-up shrink-0 disabled:opacity-90"
@@ -829,6 +830,7 @@ export default function GroceryRestockView({
                     }`}
                   >
                     <button
+                      data-tour={orderedItems[0]?.id === item.id ? "grocery-first-checkbox" : undefined}
                       onClick={() => handleToggleItemAnimated(item)}
                       className={`w-[22px] h-[22px] rounded-full shrink-0 mt-0.5 flex items-center justify-center transition-all duration-300 cursor-pointer ${
                         showCrossedVisual

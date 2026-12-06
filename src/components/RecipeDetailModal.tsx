@@ -804,6 +804,7 @@ export default function RecipeDetailModal({
           {activeSubTab === "ingredients" ? (
             <div className="grid grid-cols-2 gap-2.5">
               <button
+                data-tour="recipe-shop-missing"
                 ref={shopMissingBtnRef}
                 onClick={handleAddMissing}
                 disabled={recipe.analysis.missingCoreCount === 0 || addedToGrocery}

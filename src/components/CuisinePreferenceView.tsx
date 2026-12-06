@@ -188,7 +188,7 @@ export default function CuisinePreferenceView({
         </section>
 
         {/* 6 Cuisine Cards Grid */}
-        <section className="cuisine-grid" id="cuisine-grid">
+        <section className="cuisine-grid" id="cuisine-grid" data-tour="cuisine-grid">
           {CUISINE_OPTIONS.map((c) => {
             const isSelected = Boolean(cuisinesState[c.id]);
             return (
