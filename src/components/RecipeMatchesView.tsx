@@ -19,6 +19,7 @@ interface RecipeMatchesViewProps {
   pantryItems: PantryItem[];
   storedSnapshot?: GeneratedRecipeSnapshot | null;
   forcedEngineMode?: "ingredients-to-meals" | "meals-to-ingredients" | null;
+  onEngineModeChange?: (mode: "ingredients-to-meals" | "meals-to-ingredients") => void;
   onGoToCuisines: () => void;
   onAddPantryItems?: () => void;
   onRegenerate?: () => void;
@@ -57,6 +58,7 @@ function RecipeMatchesView({
   pantryItems,
   storedSnapshot,
   forcedEngineMode,
+  onEngineModeChange,
   onGoToCuisines,
   onAddPantryItems,
   onRegenerate,
@@ -179,6 +181,7 @@ function RecipeMatchesView({
   const switchMode = (next: "ingredients-to-meals" | "meals-to-ingredients") => {
     setEngineMode(next);
     setVisibleCount(PAGE_SIZE);
+    onEngineModeChange?.(next);
   };
 
   const displayedRecipes = useMemo(() => {
@@ -361,6 +364,7 @@ function RecipeMatchesView({
             <span>My Kitchen Match</span>
           </button>
           <button
+            data-tour="cook-explore-btn"
             onClick={() => switchMode("meals-to-ingredients")}
             className={`relative z-10 py-1.5 px-2 rounded-xl text-[10.5px] font-extrabold flex items-center justify-center gap-1 transition-colors duration-200 cursor-pointer ${
               engineMode === "meals-to-ingredients"

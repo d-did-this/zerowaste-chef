@@ -102,6 +102,7 @@ export default function OfficialV3Client() {
   const [groceryItems, setGroceryItems] = useState<GroceryItem[]>([]);
   const [isOnboardingOpen, setIsOnboardingOpen] = useState<boolean>(false);
   const [tourCookMode, setTourCookMode] = useState<TourCookMode | null>(null);
+  const [currentCookMode, setCurrentCookMode] = useState<TourCookMode>("ingredients-to-meals");
   const appShellRef = useRef<HTMLDivElement | null>(null);
 
   const pendingGroceryCount = useMemo(
@@ -163,7 +164,10 @@ export default function OfficialV3Client() {
           setGeneratedSnapshot((prev) =>
             prev ?? buildGeneratedRecipeSnapshot(cuisinesState, appliancesState, getPantryItems(), 75)
           );
-          if (cookMode) setTourCookMode(cookMode);
+          if (cookMode) {
+            setTourCookMode(cookMode);
+            setCurrentCookMode(cookMode);
+          }
         }
       }
       setActiveTab(tab);
@@ -3427,6 +3431,7 @@ export default function OfficialV3Client() {
                 pantryItems={cards}
                 storedSnapshot={generatedSnapshot}
                 forcedEngineMode={tourCookMode}
+                onEngineModeChange={setCurrentCookMode}
                 onGoToCuisines={handleGoToCuisines}
                 onAddPantryItems={handleAddPantryItemsFromCook}
                 onRegenerate={startMealFlow}
@@ -3910,6 +3915,7 @@ export default function OfficialV3Client() {
               showPopOutCard,
               pantryCount: cards.length,
               mealFlowStep,
+              cookMode: currentCookMode,
               hasOpenRecipe: Boolean(selectedRecipeForDetail),
               groceryCount: groceryItems.length,
               groceryCheckedCount: groceryItems.filter((g) => g.checked).length,

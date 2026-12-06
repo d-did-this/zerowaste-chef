@@ -13,6 +13,7 @@ export interface OnboardingLiveState {
   showPopOutCard: boolean;
   pantryCount: number;
   mealFlowStep: TourMealStep;
+  cookMode: TourCookMode;
   hasOpenRecipe: boolean;
   groceryCount: number;
   groceryCheckedCount: number;
@@ -138,13 +139,14 @@ const ALL_STEPS: MicroStep[] = [
   },
   {
     id: "s10-explore-all",
-    tag: "Cook · Modes",
+    tag: "Your Turn! 🧭",
     tab: "cook-now",
-    cookMode: "meals-to-ingredients",
+    cookMode: "ingredients-to-meals",
     mealStep: "recipes",
-    targetId: "cook-mode-switch",
-    title: "0 Matches? Try Explore All!",
-    text: "Kitchen Match needs ≥75% ingredients. Explore All unlocks all 250 dishes!",
+    targetId: "cook-explore-btn",
+    waitForClick: true,
+    title: "0 Matches? Tap Explore All!",
+    text: "My Kitchen Match needs ≥75% ingredients. Tap the glowing Explore All tab to unlock all 250 dishes!",
     funFact: "✨ Fun fact: 0% AI-generated — 100% real local recipes from Malaysian creators!",
   },
   {
@@ -404,6 +406,11 @@ export default function OnboardingSpotlight({
       liveState.mealFlowStep === "recipes"
     ) {
       advance();
+    } else if (
+      currentStep.id === "s10-explore-all" &&
+      liveState.cookMode === "meals-to-ingredients"
+    ) {
+      advance();
     } else if (currentStep.id === "s14-open-recipe" && liveState.hasOpenRecipe) {
       advance();
     } else if (
@@ -424,13 +431,14 @@ export default function OnboardingSpotlight({
     }
   }, [currentStep, liveState, activeSteps.length]);
 
-  // Smooth continuous measurement for the 4-panel hole-punch scrim
+  // Smooth continuous measurement + auto-scroll into view for the 4-panel hole-punch scrim
   useEffect(() => {
     if (!currentStep || !currentStep.targetId) {
       setTargetRect(null);
       return;
     }
 
+    let scrolledOnce = false;
     const measure = () => {
       const container = containerRef.current;
       if (!container) return;
@@ -443,6 +451,10 @@ export default function OnboardingSpotlight({
       if (!target) {
         setTargetRect(null);
         return;
+      }
+      if (!scrolledOnce) {
+        scrolledOnce = true;
+        target.scrollIntoView({ behavior: "smooth", block: "center", inline: "nearest" });
       }
       const tRect = target.getBoundingClientRect();
       if (tRect.width < 4 || tRect.height < 4) {
@@ -585,10 +597,15 @@ export default function OnboardingSpotlight({
             </div>
           </div>
 
-          {/* Camera Permission Tip */}
-          <div className="rounded-2xl bg-amber-500/12 border border-amber-500/30 px-3 py-2 flex items-center gap-2 text-[11px] font-bold text-amber-900 dark:text-amber-200">
+          {/* High-Contrast Camera Permission Tip */}
+          <div
+            data-testid="camera-permission-tip"
+            className="rounded-2xl bg-amber-100 border border-amber-400 px-3 py-2.5 flex items-center gap-2 text-[11.5px] font-bold text-[#451A03] shadow-xs"
+          >
             <span className="text-base shrink-0">📸</span>
-            <span>Don&apos;t forget to tap <strong>Allow Camera</strong> when prompted so AI Scan works!</span>
+            <span>
+              Don&apos;t forget to tap <strong className="text-black underline">Allow Camera</strong> when prompted so AI Scan works!
+            </span>
           </div>
 
           {/* 3 Distinct Onboarding Paths */}
@@ -650,112 +667,119 @@ export default function OnboardingSpotlight({
   }
 
   // =========================================================================
-  // ACTIVE TOUR: 4-PANEL HOLE-PUNCH SPOTLIGHT SCRIM (ZERO JANK!)
+  // ACTIVE TOUR: ULTRA-LIGHT 28% 4-PANEL HOLE-PUNCH + HIGH-CONTRAST M1 RIBBON
   // =========================================================================
   const isCenteredCard =
     !targetRect || currentStep.isSourcesCard || currentStep.isThemeFinale;
   const placeCoachAbove =
     targetRect !== null && targetRect.top + targetRect.height / 2 > containerSize.height * 0.52;
+  const progressPct = Math.round(((stepIdx + 1) / Math.max(1, activeSteps.length)) * 100);
 
   return (
     <div
       data-testid="onboarding-v2-overlay"
       className="absolute inset-0 z-[65] pointer-events-none overflow-hidden"
     >
-      {/* 4-Panel Hole-Punch Dark Blocking Scrim (Click-Through ONLY Inside Target Hole!) */}
+      {/* Ultra-Light 28% 4-Panel Hole-Punch Scrim (Entire screen stays clearly visible!) */}
       {targetRect && !currentStep.allowAllClicks && !currentStep.isSourcesCard && !currentStep.isThemeFinale ? (
         <>
-          {/* Top blocker */}
           <div
-            className="absolute top-0 left-0 right-0 bg-slate-950/70 pointer-events-auto transition-all duration-200"
+            className="absolute top-0 left-0 right-0 bg-slate-950/28 pointer-events-auto transition-all duration-200"
             style={{ height: `${targetRect.top}px` }}
           />
-          {/* Bottom blocker */}
           <div
-            className="absolute left-0 right-0 bottom-0 bg-slate-950/70 pointer-events-auto transition-all duration-200"
+            className="absolute left-0 right-0 bottom-0 bg-slate-950/28 pointer-events-auto transition-all duration-200"
             style={{ top: `${targetRect.top + targetRect.height}px` }}
           />
-          {/* Left blocker */}
           <div
-            className="absolute left-0 bg-slate-950/70 pointer-events-auto transition-all duration-200"
+            className="absolute left-0 bg-slate-950/28 pointer-events-auto transition-all duration-200"
             style={{
               top: `${targetRect.top}px`,
               width: `${targetRect.left}px`,
               height: `${targetRect.height}px`,
             }}
           />
-          {/* Right blocker */}
           <div
-            className="absolute right-0 bg-slate-950/70 pointer-events-auto transition-all duration-200"
+            className="absolute right-0 bg-slate-950/28 pointer-events-auto transition-all duration-200"
             style={{
               top: `${targetRect.top}px`,
               left: `${targetRect.left + targetRect.width}px`,
               height: `${targetRect.height}px`,
             }}
           />
-          {/* Clear Clickable Hole with Glowing Emerald Ring */}
+          {/* Clear Clickable Cutout Hole with Vivid Emerald Beacon Ring */}
           <div
             data-testid="spotlight-hole"
-            className="absolute rounded-2xl pointer-events-none transition-all duration-200 border-2 border-emerald-400"
+            className="absolute rounded-2xl pointer-events-none transition-all duration-200 border-[2.5px] border-emerald-500"
             style={{
               top: `${targetRect.top}px`,
               left: `${targetRect.left}px`,
               width: `${targetRect.width}px`,
               height: `${targetRect.height}px`,
-              boxShadow: "0 0 0 4px rgba(52, 211, 153, 0.28)",
+              boxShadow: "0 0 0 4px rgba(16, 185, 129, 0.32), 0 0 20px rgba(16, 185, 129, 0.35)",
             }}
           />
         </>
       ) : !currentStep.allowAllClicks ? (
-        <div className="absolute inset-0 bg-slate-950/70 backdrop-blur-[2px] pointer-events-auto" />
+        <div className="absolute inset-0 bg-slate-950/35 backdrop-blur-[1.5px] pointer-events-auto" />
       ) : null}
 
-      {/* Compact Mascot Coach Card */}
+      {/* High-Contrast M1 Mascot Ribbon Card (White Surface + Black Text + Peeking Mascot) */}
       <div
         className={`absolute inset-x-3 flex justify-center pointer-events-none transition-all duration-200 ${
           currentStep.allowAllClicks
-            ? "top-3"
+            ? "top-5"
             : isCenteredCard
               ? "top-1/2 -translate-y-1/2"
               : placeCoachAbove
-                ? "top-3"
+                ? "top-5"
                 : "bottom-[82px]"
         }`}
       >
-        <div className="pointer-events-auto w-full max-w-[400px] rounded-3xl bg-[var(--zw-bg)] neo-raised p-3.5 shadow-2xl border border-emerald-500/30 flex flex-col gap-2.5 animate-pop-up max-h-[82vh] overflow-y-auto no-scrollbar">
-          {/* Top Row: Mascot + Crisp Title */}
-          <div className="flex items-start gap-2.5">
+        <div
+          data-testid="m1-coach-card"
+          className="pointer-events-auto relative w-full max-w-[400px] rounded-2xl bg-white text-[#0F172A] px-4 pt-3.5 pb-3 shadow-[0_14px_34px_rgba(15,23,42,0.24)] border-2 border-[#004730] flex flex-col gap-2.5 animate-pop-up max-h-[82vh] overflow-visible"
+        >
+          {/* Peeking Bouncing Orange CincAI Mascot Pot */}
+          <div className="absolute -top-4 left-3.5 w-10 h-10 rounded-xl bg-[#EA580C] border-2 border-white shadow-md overflow-hidden p-0.5">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src="/icons/icon-192.png"
               alt="CincAI Mascot"
-              className="w-10 h-10 rounded-xl bg-[#EA580C] border border-white/60 shadow-sm shrink-0"
+              className="w-full h-full object-cover rounded-[8px]"
             />
-            <div className="flex-1 min-w-0">
-              <div className="flex items-center justify-between gap-2">
-                <span className="px-2 py-0.5 rounded-full bg-[#004730]/10 text-[#004730] text-[9px] font-black uppercase tracking-wide">
-                  {currentStep.tag} · {stepIdx + 1}/{activeSteps.length}
-                </span>
-                <button
-                  onClick={() => onComplete()}
-                  className="text-[10px] font-bold text-muted hover:text-foreground cursor-pointer"
-                  type="button"
-                >
-                  Exit
-                </button>
-              </div>
-              <h3 className="text-sm font-black text-foreground leading-tight mt-0.5">
-                {currentStep.title}
-              </h3>
-              <p className="text-[11.5px] font-medium text-muted leading-snug mt-0.5">
-                {currentStep.text}
-              </p>
-            </div>
+          </div>
+
+          {/* Header Bar: Black CincAI Guide Pill + Exit */}
+          <div className="flex items-center justify-between gap-2 pl-12">
+            <span
+              data-testid="m1-guide-label"
+              className="px-2.5 py-0.5 rounded-full bg-emerald-100 text-[#0F172A] text-[10px] font-black uppercase tracking-wide"
+            >
+              CincAI Guide · {stepIdx + 1}/{activeSteps.length}
+            </span>
+            <button
+              onClick={() => onComplete()}
+              className="text-[11px] font-bold text-[#475569] hover:text-black cursor-pointer"
+              type="button"
+            >
+              Exit
+            </button>
+          </div>
+
+          {/* Crisp Black Title & High-Contrast Readable Body */}
+          <div className="space-y-1">
+            <h3 className="text-[14px] font-black text-[#0F172A] leading-tight">
+              {currentStep.title}
+            </h3>
+            <p className="text-[12px] font-medium text-[#1E293B] leading-snug">
+              {currentStep.text}
+            </p>
           </div>
 
           {/* Playful Fun Fact Callout */}
           {currentStep.funFact && (
-            <div className="rounded-xl bg-emerald-500/10 border border-emerald-500/25 px-2.5 py-1.5 text-[10.5px] font-bold text-[#004730]">
+            <div className="rounded-xl bg-emerald-50 border border-emerald-300 px-2.5 py-1.5 text-[11px] font-bold text-[#0F172A]">
               {currentStep.funFact}
             </div>
           )}
@@ -765,34 +789,34 @@ export default function OnboardingSpotlight({
             <div className="grid grid-cols-2 gap-1.5 text-white">
               <div className="rounded-xl bg-[#EA580C] px-2.5 py-2 flex items-center gap-2">
                 <span className="text-sm font-black">8</span>
-                <span className="text-[10px] font-extrabold leading-tight">Ingr. Needed</span>
+                <span className="text-[10.5px] font-extrabold leading-tight">Ingr. Needed</span>
               </div>
               <div className="rounded-xl bg-[#004730] px-2.5 py-2 flex items-center gap-2">
                 <span className="text-sm font-black">20m</span>
-                <span className="text-[10px] font-extrabold leading-tight">Est. Time</span>
+                <span className="text-[10.5px] font-extrabold leading-tight">Est. Time</span>
               </div>
               <div className="rounded-xl bg-[#1D4ED8] px-2.5 py-2 flex items-center gap-2">
                 <span className="text-sm font-black">90</span>
-                <span className="text-[10px] font-extrabold leading-tight">Cook Score (Fuzzy)</span>
+                <span className="text-[10.5px] font-extrabold leading-tight">Cook Score (Fuzzy)</span>
               </div>
               <div className="rounded-xl bg-[#0F766E] px-2.5 py-2 flex items-center gap-2">
                 <span className="text-sm font-black">100</span>
-                <span className="text-[10px] font-extrabold leading-tight">% Ready</span>
+                <span className="text-[10.5px] font-extrabold leading-tight">% Ready</span>
               </div>
             </div>
           )}
 
           {/* 100% Real Local Malaysian Sources */}
           {currentStep.isSourcesCard && (
-            <div className="rounded-2xl neo-sunken p-2.5 flex flex-col gap-1.5">
-              <span className="text-[9.5px] font-black text-[#004730] uppercase">
+            <div className="rounded-xl bg-slate-50 border border-slate-200 p-2.5 flex flex-col gap-1.5 max-h-40 overflow-y-auto no-scrollbar">
+              <span className="text-[10px] font-black text-[#0F172A] uppercase">
                 Trusted Malaysian Creators (250 Recipes · 0% AI)
               </span>
               <div className="flex flex-wrap gap-1">
                 {RECIPE_SOURCES.map((s) => (
                   <span
                     key={s.name}
-                    className="px-2 py-0.5 rounded-lg bg-white/85 text-[10px] font-bold text-foreground border border-black/5"
+                    className="px-2 py-0.5 rounded-lg bg-white text-[10.5px] font-bold text-[#0F172A] border border-slate-200"
                   >
                     {s.name} <span className="text-[#006948]">({s.count})</span>
                   </span>
@@ -809,22 +833,22 @@ export default function OnboardingSpotlight({
                   <button
                     key={t.id}
                     onClick={() => onSelectTheme(t.id)}
-                    className={`p-2 rounded-xl text-left flex items-center gap-2 cursor-pointer transition-all ${
+                    className={`p-2 rounded-xl text-left flex items-center gap-2 cursor-pointer transition-all border ${
                       themeId === t.id
-                        ? "bg-[#004730] text-white shadow-sm"
-                        : "neo-raised-sm text-foreground"
+                        ? "bg-[#004730] text-white border-[#004730] shadow-sm"
+                        : "bg-slate-50 text-[#0F172A] border-slate-200 hover:border-[#004730]"
                     }`}
                     type="button"
                   >
                     <span
-                      className="w-5 h-5 rounded-full border border-white/70 shrink-0"
+                      className="w-5 h-5 rounded-full border border-white/80 shrink-0 shadow-xs"
                       style={{ backgroundColor: t.swatches[0] }}
                     />
-                    <span className="text-[10.5px] font-extrabold truncate">{t.name}</span>
+                    <span className="text-[11px] font-extrabold truncate">{t.name}</span>
                   </button>
                 ))}
               </div>
-              <label className="flex items-center gap-2 px-2.5 py-1.5 rounded-xl neo-sunken cursor-pointer text-[10.5px] font-semibold text-foreground">
+              <label className="flex items-center gap-2 px-2.5 py-1.5 rounded-xl bg-slate-100 cursor-pointer text-[11px] font-semibold text-[#0F172A]">
                 <input
                   type="checkbox"
                   checked={clearDemoOnFinish}
@@ -836,73 +860,82 @@ export default function OnboardingSpotlight({
             </div>
           )}
 
-          {/* Action / Helper / Navigation Footer */}
-          <div className="flex items-center justify-between gap-2 pt-1 border-t border-black/5">
-            <div className="flex items-center gap-1.5 flex-wrap">
-              {currentStep.helperAction === "demo-banana" && (
-                <button
-                  data-testid="onboarding-demo-banana-btn"
-                  onClick={onTriggerDemoBanana}
-                  className="px-3 py-1.5 rounded-xl bg-[#EA580C] text-white text-[11px] font-black shadow-sm active:scale-95 cursor-pointer"
-                  type="button"
-                >
-                  🍌 Try Demo Banana
-                </button>
-              )}
-              {currentStep.helperAction === "demo-dish" && (
-                <button
-                  data-testid="onboarding-stock-demo-dish-btn"
-                  onClick={onStockDemoDish}
-                  className="px-3 py-1.5 rounded-xl bg-[#EA580C] text-white text-[11px] font-black shadow-sm active:scale-95 cursor-pointer"
-                  type="button"
-                >
-                  ✨ Stock Demo Dish
-                </button>
-              )}
-              {currentStep.helperAction === "demo-grocery" && (
-                <button
-                  data-testid="onboarding-demo-grocery-btn"
-                  onClick={onAddDemoGroceryItem}
-                  className="px-3 py-1.5 rounded-xl bg-[#EA580C] text-white text-[11px] font-black shadow-sm active:scale-95 cursor-pointer"
-                  type="button"
-                >
-                  🧄 Quick Demo Garlic
-                </button>
-              )}
-              {currentStep.waitForClick && !currentStep.helperAction && (
-                <span className="text-[10.5px] font-extrabold text-[#006948] animate-pulse">
-                  👆 Tap the highlighted button!
-                </span>
-              )}
+          {/* Progress Bar + Action Controls */}
+          <div className="flex flex-col gap-2 pt-1.5 border-t border-slate-200">
+            <div className="w-full h-1.5 rounded-full bg-slate-200 overflow-hidden">
+              <div
+                className="h-full bg-[#004730] rounded-full transition-all duration-300 ease-out"
+                style={{ width: `${progressPct}%` }}
+              />
             </div>
 
-            <div className="flex items-center gap-1.5 shrink-0">
-              <button
-                onClick={handlePrev}
-                className="px-2.5 py-1.5 rounded-xl neo-raised-sm text-[10.5px] font-bold text-foreground cursor-pointer"
-                type="button"
-              >
-                Back
-              </button>
-              {currentStep.waitForClick ? (
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-1.5 flex-wrap">
+                {currentStep.helperAction === "demo-banana" && (
+                  <button
+                    data-testid="onboarding-demo-banana-btn"
+                    onClick={onTriggerDemoBanana}
+                    className="px-3 py-1.5 rounded-xl bg-[#EA580C] text-white text-[11px] font-black shadow-sm active:scale-95 cursor-pointer"
+                    type="button"
+                  >
+                    🍌 Try Demo Banana
+                  </button>
+                )}
+                {currentStep.helperAction === "demo-dish" && (
+                  <button
+                    data-testid="onboarding-stock-demo-dish-btn"
+                    onClick={onStockDemoDish}
+                    className="px-3 py-1.5 rounded-xl bg-[#EA580C] text-white text-[11px] font-black shadow-sm active:scale-95 cursor-pointer"
+                    type="button"
+                  >
+                    ✨ Stock Demo Dish
+                  </button>
+                )}
+                {currentStep.helperAction === "demo-grocery" && (
+                  <button
+                    data-testid="onboarding-demo-grocery-btn"
+                    onClick={onAddDemoGroceryItem}
+                    className="px-3 py-1.5 rounded-xl bg-[#EA580C] text-white text-[11px] font-black shadow-sm active:scale-95 cursor-pointer"
+                    type="button"
+                  >
+                    🧄 Quick Demo Garlic
+                  </button>
+                )}
+                {currentStep.waitForClick && !currentStep.helperAction && (
+                  <span className="text-[11px] font-extrabold text-[#004730] animate-pulse">
+                    👆 Tap the glowing button!
+                  </span>
+                )}
+              </div>
+
+              <div className="flex items-center gap-1.5 shrink-0">
                 <button
-                  data-testid="onboarding-next-btn"
-                  onClick={handleNext}
-                  className="px-2.5 py-1.5 rounded-xl text-[10px] font-bold text-muted hover:text-foreground cursor-pointer"
+                  onClick={handlePrev}
+                  className="px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-[11px] font-bold text-[#0F172A] cursor-pointer"
                   type="button"
                 >
-                  Skip step
+                  Back
                 </button>
-              ) : (
-                <button
-                  data-testid="onboarding-next-btn"
-                  onClick={handleNext}
-                  className="px-3.5 py-1.5 rounded-xl bg-[#004730] text-white text-[11px] font-black shadow-sm active:scale-95 cursor-pointer"
-                  type="button"
-                >
-                  {currentStep.isThemeFinale ? "Let's Cook! 🎉" : "Next →"}
-                </button>
-              )}
+                {currentStep.waitForClick ? (
+                  <button
+                    data-testid="onboarding-next-btn"
+                    onClick={handleNext}
+                    className="px-2 py-1.5 rounded-xl text-[10.5px] font-bold text-slate-500 hover:text-black cursor-pointer"
+                    type="button"
+                  >
+                    Skip step
+                  </button>
+                ) : (
+                  <button
+                    data-testid="onboarding-next-btn"
+                    onClick={handleNext}
+                    className="px-3.5 py-1.5 rounded-xl bg-[#004730] text-white text-[11px] font-black shadow-sm active:scale-95 cursor-pointer"
+                    type="button"
+                  >
+                    {currentStep.isThemeFinale ? "Let's Cook! 🎉" : "Next →"}
+                  </button>
+                )}
+              </div>
             </div>
           </div>
         </div>
