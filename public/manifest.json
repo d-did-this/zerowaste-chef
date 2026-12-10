@@ -2,7 +2,7 @@
   "name": "CincAI — Smart Kitchen Assistant",
   "short_name": "CincAI",
   "description": "AI-powered Malaysian Digital Pantry, 3-Tier Produce Scanner, and Smart Zero-Waste Recipe Recommender.",
-  "start_url": "/official_v3.0",
+  "start_url": "/",
   "scope": "/",
   "display": "standalone",
   "orientation": "portrait",

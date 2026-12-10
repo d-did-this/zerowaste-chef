@@ -1,12 +1,5 @@
-import React from "react";
-import OfficialV3Client from "@/components/OfficialV3Client";
-
-export const metadata = {
-  title: "CincAI | Smart AI Pantry & Malaysian Recipe Matchmaker",
-  description:
-    "CincAI flagship release featuring pure soft neumorphic design, smart AI pantry scanner, rule-based Malaysian recipe matchmaking, and closed-loop smart grocery restocking.",
-};
+import { redirect } from "next/navigation";
 
 export default function OfficialV3Page() {
-  return <OfficialV3Client />;
+  redirect("/");
 }
