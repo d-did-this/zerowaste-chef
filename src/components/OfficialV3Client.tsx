@@ -1791,7 +1791,7 @@ export default function OfficialV3Client() {
   return (
     <div
       data-zw-theme={theme}
-      className="h-screen overflow-hidden flex items-center justify-center p-0 sm:p-2 bg-[var(--zw-bg)] font-['Plus_Jakarta_Sans',sans-serif] text-[var(--zw-fg)] select-none transition-colors duration-300"
+      className="fixed inset-0 h-[100dvh] w-full overflow-hidden flex items-center justify-center p-0 sm:p-2 bg-[var(--zw-bg)] font-['Plus_Jakarta_Sans',sans-serif] text-[var(--zw-fg)] select-none transition-colors duration-300"
     >
       
       {/* Hidden file input for uploading single or multi-photo batch images */}
@@ -1808,7 +1808,7 @@ export default function OfficialV3Client() {
       <div
         ref={appShellRef}
         data-testid="cincai-app-shell"
-        className="w-full h-full xl:max-w-[1120px] xl:max-h-[920px] xl:h-[calc(100dvh-20px)] xl:rounded-[38px] p-3 neo-raised flex flex-col relative overflow-hidden bg-[var(--zw-bg)] text-foreground justify-between mx-auto shadow-2xl transition-all duration-300"
+        className="w-full h-full xl:max-w-[1120px] xl:max-h-[920px] xl:h-[calc(100dvh-20px)] xl:rounded-[38px] px-3 pt-[max(0.75rem,env(safe-area-inset-top))] pb-[max(0.75rem,env(safe-area-inset-bottom))] neo-raised flex flex-col relative overflow-hidden bg-[var(--zw-bg)] text-foreground justify-between mx-auto shadow-2xl transition-all duration-300"
       >
 
         {/* Ultra-Thin Background Batch Progress Strip pinned to very top */}
@@ -1855,7 +1855,7 @@ export default function OfficialV3Client() {
         })()}
         
         {/* 4-Screen Horizontal Carousel Viewport (Matches Bottom Nav Order: Scanner | Pantry | Cook | Grocery) */}
-        <div className="flex-1 overflow-hidden relative">
+        <div className="flex-1 min-h-0 overflow-hidden relative">
           <div
             className="flex w-[400%] h-full will-change-transform"
             style={{
