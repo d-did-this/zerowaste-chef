@@ -3050,13 +3050,13 @@ export default function OfficialV3Client({ demoMode = false }: { demoMode?: bool
                         {/* Central AI Scan Shutter Button: Green Background with White Camera Icon */}
                         <button
                           onClick={triggerShutter}
-                          disabled={isScanning || (!isCameraActive && modelStatus !== "ready")}
+                          disabled={isScanning || (!demoMode && !isCameraActive && modelStatus !== "ready")}
                           className="relative z-10 h-14 w-14 rounded-full bg-[#004730] flex items-center justify-center shadow-lg active:scale-90 transition-all cursor-pointer group"
                           style={{
                             boxShadow: "4px 4px 12px rgba(0, 71, 48, 0.45), -2px -2px 8px rgba(255, 255, 255, 0.7)",
                           }}
                           type="button"
-                          title={modelStatus === "ready" ? "Snap & Identify" : "Loading Model Core..."}
+                          title={demoMode ? "Demo AI Scan (Auto-Uploads Tester Photo)" : modelStatus === "ready" ? "Snap & Identify" : "Loading Model Core..."}
                         >
                           <span className="material-symbols-outlined text-white text-3xl font-bold group-hover:scale-105 transition-transform">
                             photo_camera
