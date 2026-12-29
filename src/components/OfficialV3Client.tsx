@@ -73,7 +73,19 @@ const QUANTIFIER_LIST = [
 
 const TAB_ORDER = ["scanner", "pantry", "cook-now", "grocery"] as const;
 
-export default function OfficialV3Client() {
+const DEMO_TESTER_IMAGES = [
+  { url: "/benchmark/v3/bananas.jpg", label: "Bananas" },
+  { url: "/benchmark/v3/apples.jpg", label: "Apples" },
+  { url: "/benchmark/v3/broccoli.jpg", label: "Broccoli" },
+  { url: "/benchmark/v3/chicken.jpg", label: "Chicken" },
+  { url: "/benchmark/v3/mushroom.jpg", label: "Mushroom" },
+  { url: "/benchmark/v3/oranges.jpg", label: "Oranges" },
+  { url: "/benchmark/v3/sweet_peppers.jpg", label: "Sweet Peppers" },
+  { url: "/benchmark/v3/potato.jpg", label: "Potato" },
+];
+
+export default function OfficialV3Client({ demoMode = false }: { demoMode?: boolean }) {
+  const demoScanIdxRef = useRef<number>(0);
   const [activeTab, setActiveTab] = useState<"scanner" | "pantry" | "cook-now" | "grocery">("pantry");
   const activeTabIndex = TAB_ORDER.indexOf(activeTab);
 
@@ -1513,7 +1525,27 @@ export default function OfficialV3Client() {
 
     let capturedDataUrl = "";
 
-    if (videoRef.current && isCameraActive && ctx) {
+    if (demoMode && ctx) {
+      try {
+        const sample = DEMO_TESTER_IMAGES[demoScanIdxRef.current % DEMO_TESTER_IMAGES.length];
+        demoScanIdxRef.current += 1;
+        const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+          const el = new Image();
+          el.crossOrigin = "anonymous";
+          el.onload = () => resolve(el);
+          el.onerror = reject;
+          el.src = sample.url;
+        });
+        const minDim = Math.min(img.width, img.height);
+        const sX = (img.width - minDim) / 2;
+        const sY = (img.height - minDim) / 2;
+        ctx.drawImage(img, sX, sY, minDim, minDim, 0, 0, 640, 640);
+        capturedDataUrl = canvas.toDataURL("image/jpeg", 0.9);
+        showToast(`Demo Scan: ${sample.label} — Running Hybrid AI...`);
+      } catch (err) {
+        console.warn("Demo sample image load error:", err);
+      }
+    } else if (videoRef.current && isCameraActive && ctx) {
       try {
         const video = videoRef.current;
         const fullSize = Math.min(video.videoWidth || 640, video.videoHeight || 640);
