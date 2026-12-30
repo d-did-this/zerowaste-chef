@@ -412,6 +412,22 @@ export default function OfficialV3Client({
 
   // Fullscreen state
   const [isFullscreen, setIsFullscreen] = useState<boolean>(false);
+  const [smartHintsEnabled, setSmartHintsEnabled] = useState<boolean>(() => {
+    if (typeof window === "undefined") return true;
+    return localStorage.getItem("cincai_smart_hints") !== "false";
+  });
+  const [smartHintDismissed, setSmartHintDismissed] = useState<boolean>(false);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const onHintsChanged = (e: Event) => {
+      const enabled = (e as CustomEvent<boolean>).detail;
+      setSmartHintsEnabled(Boolean(enabled));
+      if (enabled) setSmartHintDismissed(false);
+    };
+    window.addEventListener("cincai-smart-hints-changed", onHintsChanged);
+    return () => window.removeEventListener("cincai-smart-hints-changed", onHintsChanged);
+  }, []);
 
   const toggleFullscreen = () => {
     if (!document.fullscreenElement) {
@@ -2785,6 +2801,47 @@ export default function OfficialV3Client({
                     ))}
                   </div>
                 </div>
+
+                {/* Smart Scanner Tip Pill (Controlled by Settings → Smart Scanner Tips) */}
+                {smartHintsEnabled && !smartHintDismissed && (
+                  <div className="w-full rounded-2xl neo-raised-sm px-3 py-2 flex items-center justify-between gap-2 animate-pop-up">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (cards.length === 0) {
+                          setIsBatchMode(true);
+                          showToast("Batch Mode ON — snap multiple items!");
+                        } else if (cards.length < 4) {
+                          setIsBarcodeModalOpen(true);
+                        } else {
+                          setIsManualModalOpen(true);
+                        }
+                      }}
+                      className="flex items-center gap-2 min-w-0 text-left flex-1 cursor-pointer active:opacity-80"
+                    >
+                      <span className="w-7 h-7 rounded-xl neo-sunken flex items-center justify-center text-[#EA580C] shrink-0">
+                        <span className="material-symbols-outlined text-sm">tips_and_updates</span>
+                      </span>
+                      <span className="text-[11px] font-semibold text-foreground/85 leading-snug">
+                        {cards.length === 0 ? (
+                          <>Big grocery haul? Tap <strong className="text-[#004730]">Batch Mode</strong> to scan multiple items.</>
+                        ) : cards.length < 4 ? (
+                          <>Scanning sauces or jars? Tap <strong className="text-[#004730]">Barcode</strong> for instant lookup.</>
+                        ) : (
+                          <>Adding spices fast? Tap <strong className="text-[#004730]">Manual</strong> for 1-tap quick pick.</>
+                        )}
+                      </span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setSmartHintDismissed(true)}
+                      className="w-6 h-6 rounded-full neo-sunken flex items-center justify-center text-muted hover:text-foreground shrink-0 cursor-pointer"
+                      aria-label="Dismiss tip"
+                    >
+                      <span className="material-symbols-outlined text-xs">close</span>
+                    </button>
+                  </div>
+                )}
 
                 {/* Viewfinder Frame Section (Real Camera Feed + Freeze on Capture; capped cleanly on Tablet) */}
                 <div className="w-full md:max-w-[460px] md:mx-auto neo-raised rounded-2xl p-2.5 relative flex flex-col">

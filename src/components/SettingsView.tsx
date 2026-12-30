@@ -103,6 +103,9 @@ export default function SettingsView({
     const next = !smartHints;
     setSmartHints(next);
     localStorage.setItem("cincai_smart_hints", String(next));
+    if (typeof window !== "undefined") {
+      window.dispatchEvent(new CustomEvent("cincai-smart-hints-changed", { detail: next }));
+    }
     showToast(next ? "Smart tips enabled" : "Smart tips muted");
   };
 

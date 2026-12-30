@@ -13,14 +13,31 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "CincAI | Smart AI Kitchen & Pantry",
+  metadataBase: new URL("https://cincai.vercel.app"),
+  title: "CincAI Chef — Cook Smarter, Waste Nothing",
   description:
-    "Mobile-first real-time kitchen ingredient classifier and Malaysian recipe matchmaker.",
+    "Scan your fridge with AI, cook 250+ authentic Malaysian recipes with what you have, and shop only what's missing. Free, no download needed.",
+  openGraph: {
+    title: "CincAI Chef — Cook Smarter, Waste Nothing",
+    description:
+      "Scan your fridge with AI, cook 250+ authentic Malaysian recipes with what you have, and shop only what's missing.",
+    url: "https://cincai.vercel.app",
+    siteName: "CincAI Chef",
+    images: [{ url: "/icons/icon-512.png", width: 512, height: 512, alt: "CincAI Chef" }],
+    type: "website",
+  },
+  twitter: {
+    card: "summary",
+    title: "CincAI Chef — Cook Smarter, Waste Nothing",
+    description:
+      "Scan your fridge with AI, cook 250+ authentic Malaysian recipes with what you have, and shop only what's missing.",
+    images: ["/icons/icon-512.png"],
+  },
   manifest: "/manifest.json",
   appleWebApp: {
     capable: true,
     statusBarStyle: "black-translucent",
-    title: "CincAI",
+    title: "CincAI Chef",
   },
   icons: {
     icon: [
