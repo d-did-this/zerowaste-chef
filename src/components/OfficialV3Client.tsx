@@ -89,9 +89,11 @@ const DEMO_TESTER_IMAGES = [
 export default function OfficialV3Client({
   demoMode = false,
   tier3PrimaryProvider = "gemini",
+  experimentalNav = false,
 }: {
   demoMode?: boolean;
   tier3PrimaryProvider?: "gemini" | "groq";
+  experimentalNav?: boolean;
 }) {
   const [helpTab, setHelpTab] = useState<HelpTabId | null>(null);
   const demoScanIdxRef = useRef<number>(0);
@@ -3649,10 +3651,114 @@ export default function OfficialV3Client({
         <TabHelpModal tab={helpTab} onClose={() => setHelpTab(null)} />
 
         {/* ========================================================= */}
-        {/* BOTTOM NAV: FLUTTER-STYLE ANIMATED NOTCH 5-TAB BAR        */}
-        {/* Order: Scan · Pantry · Cook (Center) · Grocery · Settings */}
+        {/* BOTTOM NAV: 5-TAB CURVED NOTCH (/test10) OR ORIGINAL 4-TAB (/) */}
         {/* ========================================================= */}
-        {(activeTab !== "cook-now" || mealFlowStep === "recipes" || mealFlowStep === "prompt") && (() => {
+        {(activeTab !== "cook-now" || mealFlowStep === "recipes" || mealFlowStep === "prompt") && !experimentalNav && (
+          <nav className="relative mt-2 mb-1 mx-1 h-16 px-1.5 rounded-3xl bg-[var(--zw-bg)] neo-raised grid grid-cols-4 items-center gap-0 shrink-0 z-40 border-0">
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute top-2 bottom-2 left-1.5 rounded-2xl neo-crater"
+              style={{
+                width: "calc((100% - 12px) / 4)",
+                transform: `translateX(${Math.min(activeTabIndex, 3) * 100}%)`,
+                transition: "transform 360ms cubic-bezier(0.34, 1.38, 0.64, 1)",
+              }}
+            />
+            <button
+              data-sfx="nav"
+              onClick={() => {
+                setSelectedRecipeForDetail(null);
+                setActiveTab("scanner");
+                setShowPopOutCard(false);
+              }}
+              className={`relative z-10 h-12 rounded-2xl flex flex-col items-center justify-center transition-colors duration-200 cursor-pointer ${
+                activeTab === "scanner" ? "font-bold text-[#004730]" : "text-muted hover:text-foreground active:scale-95"
+              }`}
+              type="button"
+            >
+              <span className={`material-symbols-outlined text-2xl leading-none transition-transform duration-300 ${activeTab === "scanner" ? "scale-110 -translate-y-0.5" : "scale-100"}`}>
+                photo_camera
+              </span>
+              <span className="text-[10px] font-bold mt-0.5 leading-none">Scanner</span>
+            </button>
+            <button
+              data-nav-tab="pantry"
+              data-sfx="nav"
+              onClick={() => {
+                setSelectedRecipeForDetail(null);
+                loadPantry();
+                setActiveTab("pantry");
+              }}
+              className={`relative z-10 h-12 rounded-2xl flex flex-col items-center justify-center transition-colors duration-200 cursor-pointer ${
+                activeTab === "pantry" ? "font-bold text-[#004730]" : "text-muted hover:text-foreground active:scale-95"
+              } ${navDockPulse?.tab === "pantry" ? "animate-nav-dock-bounce text-[#006948]" : ""}`}
+              type="button"
+            >
+              {navDockPulse?.tab === "pantry" && (
+                <React.Fragment key={navDockPulse.id}>
+                  <span className="absolute inset-1 rounded-2xl border-2 border-[#006948] pointer-events-none animate-nav-ring-pulse" />
+                  <span className="absolute -top-2.5 left-1/2 px-2 py-0.5 rounded-full bg-[#006948] text-white text-[10px] font-extrabold shadow-sm pointer-events-none whitespace-nowrap animate-nav-badge-float z-50">
+                    {navDockPulse.badgeText}
+                  </span>
+                </React.Fragment>
+              )}
+              <span className={`material-symbols-outlined text-2xl leading-none transition-transform duration-300 ${activeTab === "pantry" ? "scale-110 -translate-y-0.5" : "scale-100"}`}>
+                kitchen
+              </span>
+              <span className="text-[10px] font-bold mt-0.5 leading-none">Pantry</span>
+            </button>
+            <button
+              data-sfx="nav"
+              onClick={() => {
+                setSelectedRecipeForDetail(null);
+                setActiveTab("cook-now");
+                setMealFlowStep(hasGeneratedMeals ? "recipes" : "prompt");
+              }}
+              className={`relative z-10 h-12 rounded-2xl flex flex-col items-center justify-center transition-colors duration-200 cursor-pointer ${
+                activeTab === "cook-now" ? "font-bold text-[#004730]" : "text-muted hover:text-foreground active:scale-95"
+              }`}
+              type="button"
+            >
+              <span className={`material-symbols-outlined text-2xl leading-none transition-transform duration-300 ${activeTab === "cook-now" ? "scale-110 -translate-y-0.5" : "scale-100"}`}>
+                skillet
+              </span>
+              <span className="text-[10px] font-bold mt-0.5 leading-none">Cook</span>
+            </button>
+            <button
+              data-nav-tab="grocery"
+              data-sfx="nav"
+              onClick={() => {
+                setSelectedRecipeForDetail(null);
+                setGroceryItems(getGroceryList());
+                setActiveTab("grocery");
+              }}
+              className={`relative z-10 h-12 rounded-2xl flex flex-col items-center justify-center transition-colors duration-200 cursor-pointer ${
+                activeTab === "grocery" ? "font-bold text-[#004730]" : "text-muted hover:text-foreground active:scale-95"
+              } ${navDockPulse?.tab === "grocery" ? "animate-nav-dock-bounce text-[#006948]" : ""}`}
+              type="button"
+            >
+              {navDockPulse?.tab === "grocery" && (
+                <React.Fragment key={navDockPulse.id}>
+                  <span className="absolute inset-1 rounded-2xl border-2 border-[#006948] pointer-events-none animate-nav-ring-pulse" />
+                  <span className={`absolute -top-2.5 left-1/2 px-2 py-0.5 rounded-full text-white text-[10px] font-extrabold shadow-sm pointer-events-none whitespace-nowrap animate-nav-badge-float z-50 ${navDockPulse.tone === "orange" ? "bg-[#EA580C]" : "bg-[#006948]"}`}>
+                    {navDockPulse.badgeText}
+                  </span>
+                </React.Fragment>
+              )}
+              <span className={`material-symbols-outlined text-2xl leading-none transition-transform duration-300 ${activeTab === "grocery" ? "scale-110 -translate-y-0.5" : "scale-100"}`}>
+                shopping_cart
+              </span>
+              <span className="text-[10px] font-semibold mt-0.5 leading-none">Grocery</span>
+              {pendingGroceryCount > 0 && (
+                <span className="text-[8px] font-extrabold px-1.5 rounded-full bg-[#004730] text-white absolute top-1 right-1.5 shadow-xs">
+                  {pendingGroceryCount}
+                </span>
+              )}
+            </button>
+          </nav>
+        )}
+
+        {(activeTab !== "cook-now" || mealFlowStep === "recipes" || mealFlowStep === "prompt") && experimentalNav && (() => {
           const activeNavIdx = activeTabIndex;
 
           // Center X of the active slot in a 500-unit wide SVG (slots at 50, 150, 250, 350, 450)

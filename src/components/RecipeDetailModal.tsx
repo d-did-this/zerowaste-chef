@@ -313,7 +313,7 @@ export default function RecipeDetailModal({
 
   return (
     <div
-      className={`absolute inset-0 z-[35] bg-black/40 backdrop-blur-xs flex flex-col justify-end pb-[74px] overflow-hidden ${
+      className={`absolute inset-0 z-[60] bg-black/45 backdrop-blur-xs flex flex-col justify-end pb-0 overflow-hidden ${
         isClosing ? "animate-modal-backdrop-out" : "animate-modal-backdrop-in"
       }`}
       onClick={() => requestClose()}
@@ -604,6 +604,14 @@ export default function RecipeDetailModal({
                   </button>
                 </div>
 
+                {/* Sleek Cooking Progress Bar */}
+                <div className="w-full h-2 rounded-full neo-sunken overflow-hidden">
+                  <div
+                    className="h-full rounded-full bg-gradient-to-r from-[#006948] to-[#34D399] transition-all duration-300"
+                    style={{ width: `${Math.round(((currentStepIdx + 1) / Math.max(steps.length, 1)) * 100)}%` }}
+                  />
+                </div>
+
                 {/* Quick Jump Step Pills */}
                 <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5">
                   {steps.map((_, idx) => {
@@ -664,10 +672,10 @@ export default function RecipeDetailModal({
                     )}
                   </div>
 
-                  {/* Emerald Accent Rail + Justified Instruction Text */}
+                  {/* Emerald Accent Rail + Kitchen-Readable Instruction Text */}
                   <div className="flex gap-3 items-stretch">
-                    <div className="w-1 rounded-full bg-[#006948] shrink-0" />
-                    <p className="text-[15px] leading-[1.85] font-medium text-[#1E293B] text-justify hyphens-auto flex-1">
+                    <div className="w-1.5 rounded-full bg-[#006948] shrink-0" />
+                    <p className="text-[16px] leading-[1.75] font-semibold text-[#111315] flex-1">
                       {highlightStepMeasurements(currentStepText)}
                     </p>
                   </div>
@@ -722,6 +730,27 @@ export default function RecipeDetailModal({
                     </div>
                   )}
                 </article>
+
+                {/* Up Next Preview Card (fills empty space usefully!) */}
+                {currentStepIdx < steps.length - 1 && (
+                  <button
+                    type="button"
+                    onClick={() => goToStep(currentStepIdx + 1)}
+                    className="w-full rounded-2xl neo-sunken px-4 py-3 text-left flex items-center justify-between gap-2.5 cursor-pointer hover:opacity-90 transition-opacity"
+                  >
+                    <div className="min-w-0 flex-1">
+                      <span className="text-[9.5px] font-black uppercase tracking-wider text-[#006948]">
+                        Up Next · Step {currentStepIdx + 2}
+                      </span>
+                      <p className="text-[11.5px] font-semibold text-muted truncate mt-0.5">
+                        {steps[currentStepIdx + 1]}
+                      </p>
+                    </div>
+                    <span className="material-symbols-outlined text-base text-[#006948] shrink-0">
+                      arrow_forward
+                    </span>
+                  </button>
+                )}
 
                 {/* Auto-Detected Step Timer Card (Shown directly under step when time is needed) */}
                 {activeStepTimerOption && (
@@ -816,7 +845,7 @@ export default function RecipeDetailModal({
                 className={`h-11 rounded-2xl text-xs font-extrabold flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
                   recipe.analysis.missingCoreCount === 0 || addedToGrocery
                     ? "neo-sunken text-[#64748B] cursor-not-allowed"
-                    : "neo-button text-[#004730]"
+                    : "neo-raised-sm border-2 border-[#EA580C]/50 text-[#EA580C] active:scale-95"
                 }`}
                 type="button"
               >
