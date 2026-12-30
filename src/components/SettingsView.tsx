@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from "react";
 import { THEME_OPTIONS, ThemeId } from "@/utils/themeStorage";
 import { isSfxEnabled, playSfx, setSfxEnabled } from "@/utils/soundEffects";
+import { COOKED_HISTORY_EVENT, CookedDishRecord, getCookedHistory } from "@/utils/cookedHistory";
 
 interface SettingsViewProps {
   currentTheme: ThemeId;
@@ -90,8 +91,20 @@ export default function SettingsView({
   });
   const [openFaq, setOpenFaq] = useState<number | null>(null);
   const [showSources, setShowSources] = useState<boolean>(false);
+  const [showCooked, setShowCooked] = useState<boolean>(false);
+  const [cookedHistory, setCookedHistory] = useState<CookedDishRecord[]>(() => getCookedHistory());
   const [confirmReset, setConfirmReset] = useState<"pantry" | "grocery" | null>(null);
   const [visitorCount, setVisitorCount] = useState<number | null>(null);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const onCookedChanged = (e: Event) => {
+      const next = (e as CustomEvent<CookedDishRecord[]>).detail;
+      setCookedHistory(Array.isArray(next) ? next : getCookedHistory());
+    };
+    window.addEventListener(COOKED_HISTORY_EVENT, onCookedChanged);
+    return () => window.removeEventListener(COOKED_HISTORY_EVENT, onCookedChanged);
+  }, []);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -226,28 +239,76 @@ export default function SettingsView({
           </button>
         </section>
 
-        {/* Watch App Demo Video Banner */}
-        <a
-          href="https://youtu.be/I0Zwkpn240A"
-          target="_blank"
-          rel="noopener noreferrer"
-          className="w-full rounded-[22px] neo-raised p-3 flex items-center justify-between gap-3 active:scale-[0.98] transition-all"
-        >
-          <div className="flex items-center gap-3 min-w-0">
-            <div className="w-9 h-9 rounded-xl bg-rose-600 text-white shadow-sm flex items-center justify-center shrink-0">
-              <span className="material-symbols-outlined text-lg">play_arrow</span>
+        {/* Watch Demo Video + Share App Row */}
+        <section className="grid grid-cols-2 gap-2.5">
+          <a
+            href="https://youtu.be/I0Zwkpn240A"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="rounded-[22px] neo-raised p-3 flex items-center gap-2.5 active:scale-[0.98] transition-all min-w-0"
+          >
+            <div className="w-8 h-8 rounded-xl bg-rose-600 text-white shadow-sm flex items-center justify-center shrink-0">
+              <span className="material-symbols-outlined text-base">play_arrow</span>
             </div>
             <div className="min-w-0">
-              <div className="text-xs font-black text-foreground leading-tight">
-                Watch App Demo Video
+              <div className="text-[11px] font-black text-foreground leading-tight truncate">
+                Demo Video
               </div>
-              <div className="text-[10px] text-muted font-medium mt-0.5">
-                See how CincAI Chef works on YouTube
+              <div className="text-[9.5px] text-muted font-medium truncate">
+                Watch on YouTube
               </div>
             </div>
-          </div>
-          <span className="material-symbols-outlined text-base text-muted shrink-0">open_in_new</span>
-        </a>
+          </a>
+
+          <button
+            type="button"
+            onClick={async () => {
+              playSfx("pop");
+              const shareData = {
+                title: "CincAI Chef — Cook Smarter, Waste Nothing",
+                text: "Scan your fridge with AI & cook 250+ authentic Malaysian recipes! 🍲",
+                url: "https://cincai.vercel.app/",
+              };
+              try {
+                if (typeof navigator !== "undefined" && navigator.share) {
+                  await navigator.share(shareData);
+                  return;
+                }
+                if (typeof navigator !== "undefined" && navigator.clipboard) {
+                  await navigator.clipboard.writeText(`${shareData.text}\n${shareData.url}`);
+                  showToast("App link copied to clipboard!");
+                }
+              } catch {
+                // user cancelled
+              }
+            }}
+            className="rounded-[22px] neo-raised p-3 flex items-center gap-2.5 text-left active:scale-[0.98] transition-all cursor-pointer min-w-0"
+          >
+            <div className="w-8 h-8 rounded-xl bg-sky-600 text-white shadow-sm flex items-center justify-center shrink-0">
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.3"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M14 5l7 7-7 7v-4.5c-5.5 0-9.2 1.8-11.5 5.5 1-5.8 4.2-10.5 11.5-11.5V5z" />
+              </svg>
+            </div>
+            <div className="min-w-0">
+              <div className="text-[11px] font-black text-foreground leading-tight truncate">
+                Share App
+              </div>
+              <div className="text-[9.5px] text-muted font-medium truncate">
+                Send to friends
+              </div>
+            </div>
+          </button>
+        </section>
 
         {/* Expandable Sources Drawer */}
         {showSources && (
@@ -314,6 +375,77 @@ export default function SettingsView({
                 </button>
               );
             })}
+          </div>
+        </section>
+
+        {/* 2.5 Permanent Cooked History Section with Dropdown */}
+        <section className="flex flex-col gap-2">
+          <div className="flex items-center justify-between px-1">
+            <span className="text-[10px] font-black uppercase tracking-wider text-muted">
+              History Cooked
+            </span>
+            <span className="text-[10px] font-bold text-[#006948]">
+              {cookedHistory.length} {cookedHistory.length === 1 ? "dish" : "dishes"}
+            </span>
+          </div>
+          <div className="neo-raised rounded-[24px] overflow-hidden">
+            <button
+              type="button"
+              onClick={() => setShowCooked((prev) => !prev)}
+              className="w-full px-3.5 py-3 flex items-center justify-between gap-3 text-left cursor-pointer"
+            >
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="w-8 h-8 rounded-xl neo-sunken text-[#004730] flex items-center justify-center shrink-0">
+                  <span className="material-symbols-outlined text-base">skillet</span>
+                </div>
+                <div className="min-w-0">
+                  <div className="text-xs font-extrabold text-foreground leading-tight">
+                    Dishes You&apos;ve Cooked
+                  </div>
+                  <div className="text-[10px] text-muted font-medium mt-0.5 truncate">
+                    {cookedHistory.length === 0
+                      ? "Finish a recipe to log it here"
+                      : `Latest: ${cookedHistory[0].name}`}
+                  </div>
+                </div>
+              </div>
+              <span
+                className={`material-symbols-outlined text-base text-muted transition-transform shrink-0 ${
+                  showCooked ? "rotate-180 text-[#004730]" : ""
+                }`}
+              >
+                expand_more
+              </span>
+            </button>
+
+            {showCooked && (
+              <div className="px-3.5 pb-3.5 pt-1 border-t border-black/5 flex flex-col gap-1.5">
+                {cookedHistory.length === 0 ? (
+                  <div className="rounded-xl neo-sunken px-3 py-2.5 text-[10.5px] font-medium text-muted text-center">
+                    No dishes cooked yet. Tap Finish on any recipe&apos;s Cook Steps!
+                  </div>
+                ) : (
+                  cookedHistory.map((item) => (
+                    <div
+                      key={item.id}
+                      className="rounded-xl neo-sunken px-3 py-2 flex items-center justify-between gap-2"
+                    >
+                      <div className="min-w-0">
+                        <div className="text-[11px] font-extrabold text-foreground truncate">
+                          {item.name}
+                        </div>
+                        <div className="text-[9.5px] font-semibold text-muted">
+                          {item.cuisineLabel} · {new Date(item.cookedAt).toLocaleDateString()}
+                        </div>
+                      </div>
+                      <span className="px-2 py-0.5 rounded-full bg-[#004730]/12 text-[#004730] text-[9.5px] font-black shrink-0">
+                        {item.count}×
+                      </span>
+                    </div>
+                  ))
+                )}
+              </div>
+            )}
           </div>
         </section>
 

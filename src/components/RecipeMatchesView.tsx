@@ -12,6 +12,7 @@ import { PantryItem } from "@/utils/pantryStorage";
 import HalalIcon from "@/components/HalalIcon";
 import { getCuisinePillColors, getReadinessBadgeColors } from "@/utils/foodSemantics";
 import { getThemePalette, ThemeId } from "@/utils/themeStorage";
+import { FAVORITES_CHANGED_EVENT, getFavoriteRecipeIds } from "@/utils/favoriteRecipes";
 
 interface RecipeMatchesViewProps {
   cuisinesState: Record<string, boolean>;
@@ -96,6 +97,18 @@ function RecipeMatchesView({
     setDismissedPantryBanner(false);
   }, [pantrySig]);
   const [isFilterOpen, setIsFilterOpen] = useState<boolean>(false);
+  const [favoritesOnly, setFavoritesOnly] = useState<boolean>(false);
+  const [favoriteIds, setFavoriteIds] = useState<number[]>(() => getFavoriteRecipeIds());
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const onFavsChanged = (e: Event) => {
+      const next = (e as CustomEvent<number[]>).detail;
+      setFavoriteIds(Array.isArray(next) ? next : getFavoriteRecipeIds());
+    };
+    window.addEventListener(FAVORITES_CHANGED_EVENT, onFavsChanged);
+    return () => window.removeEventListener(FAVORITES_CHANGED_EVENT, onFavsChanged);
+  }, []);
   const filterMenuRef = useRef<HTMLDivElement | null>(null);
 
   // Close filter dropdown on outside click
@@ -202,6 +215,7 @@ function RecipeMatchesView({
     const q = searchQuery.trim().toLowerCase();
 
     const filtered = modeRecipes.filter((r) => {
+      if (favoritesOnly && !favoriteIds.includes(r.id)) return false;
       if (activeFilterOption && !activeFilterOption.predicate(r)) return false;
       if (q) {
         const nameMatch = r.name.toLowerCase().includes(q);
@@ -238,7 +252,7 @@ function RecipeMatchesView({
       }
       return a.id - b.id;
     });
-  }, [modeRecipes, activeFilterOption, searchQuery, sortBy]);
+  }, [modeRecipes, favoritesOnly, favoriteIds, activeFilterOption, searchQuery, sortBy]);
 
   const selectedCuisineSummary = useMemo(() => {
     const chosen = Object.keys(CUISINE_DISPLAY_NAMES)
@@ -567,6 +581,39 @@ function RecipeMatchesView({
               );
             })}
           </div>
+
+          {/* Compact Heart-Only Favorites Toggle (count inside heart) */}
+          <button
+            data-sfx="pop"
+            onClick={() => {
+              setFavoritesOnly((prev) => !prev);
+              setVisibleCount(PAGE_SIZE);
+            }}
+            className={`w-9 h-9 rounded-2xl flex items-center justify-center shrink-0 transition-all cursor-pointer active:scale-95 relative ${
+              favoritesOnly
+                ? "neo-sunken text-rose-500"
+                : "neo-button text-rose-500"
+            }`}
+            aria-pressed={favoritesOnly}
+            aria-label="Filter favorite recipes"
+            title={`Show Favorite Recipes (${favoriteIds.length})`}
+            type="button"
+          >
+            <span
+              className="material-symbols-outlined text-[22px] leading-none"
+              style={{
+                fontVariationSettings:
+                  favoritesOnly || favoriteIds.length > 0 ? "'FILL' 1" : "'FILL' 0",
+              }}
+            >
+              favorite
+            </span>
+            {favoriteIds.length > 0 && (
+              <span className="absolute inset-0 flex items-center justify-center text-[8.5px] font-black text-white leading-none pb-[1px] pointer-events-none">
+                {favoriteIds.length > 99 ? "99" : favoriteIds.length}
+              </span>
+            )}
+          </button>
 
           {/* Filter Dropdown Trigger Button */}
           <button

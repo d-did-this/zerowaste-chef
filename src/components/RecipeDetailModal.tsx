@@ -11,9 +11,11 @@ import {
   parseInstructionSteps,
 } from "@/utils/recipesDb";
 import { addMissingToGrocery } from "@/utils/groceryStorage";
+import { getFavoriteRecipeIds, toggleFavoriteRecipeId } from "@/utils/favoriteRecipes";
+import { recordCookedDish } from "@/utils/cookedHistory";
 import HalalIcon from "@/components/HalalIcon";
 import { launchToNavTab } from "@/utils/flyToNavAnimation";
-import { isSfxEnabled } from "@/utils/soundEffects";
+import { isSfxEnabled, playSfx } from "@/utils/soundEffects";
 
 const STEP_APPLIANCE_ICONS: Record<string, string> = {
   stove: "local_fire_department",
@@ -114,6 +116,90 @@ export default function RecipeDetailModal({
   const [currentStepIdx, setCurrentStepIdx] = useState<number>(0);
   const [showAllSteps, setShowAllSteps] = useState<boolean>(false);
   const [showFinishPrompt, setShowFinishPrompt] = useState<boolean>(false);
+  const [isFavorite, setIsFavorite] = useState<boolean>(() =>
+    getFavoriteRecipeIds().includes(recipe.id)
+  );
+  const [justShared, setJustShared] = useState<boolean>(false);
+
+  useEffect(() => {
+    setIsFavorite(getFavoriteRecipeIds().includes(recipe.id));
+  }, [recipe.id]);
+
+  const spawnLoveExplosion = (originEl: HTMLElement) => {
+    if (typeof document === "undefined") return;
+    const rect = originEl.getBoundingClientRect();
+    const cx = rect.left + rect.width / 2;
+    const cy = rect.top + rect.height / 2;
+    const colors = ["#F43F5E", "#EC4899", "#E11D48", "#FB7185", "#FF4D6D", "#F97316"];
+
+    for (let i = 0; i < 14; i++) {
+      const heart = document.createElement("span");
+      heart.textContent = "♥";
+      const size = 11 + Math.random() * 10;
+      const angle = (Math.PI * 2 * i) / 14 + (Math.random() - 0.5) * 0.35;
+      const dist = 36 + Math.random() * 44;
+      const tx = Math.cos(angle) * dist;
+      const ty = Math.sin(angle) * dist - 14;
+      const rot = (Math.random() - 0.5) * 70;
+
+      heart.style.position = "fixed";
+      heart.style.left = `${cx}px`;
+      heart.style.top = `${cy}px`;
+      heart.style.fontSize = `${size}px`;
+      heart.style.color = colors[i % colors.length];
+      heart.style.pointerEvents = "none";
+      heart.style.zIndex = "9999";
+      heart.style.lineHeight = "1";
+      heart.style.userSelect = "none";
+      document.body.appendChild(heart);
+
+      const anim = heart.animate(
+        [
+          { transform: "translate(-50%, -50%) scale(0.3) rotate(0deg)", opacity: 1 },
+          { transform: `translate(calc(-50% + ${tx * 0.7}px), calc(-50% + ${ty * 0.7}px)) scale(1.25) rotate(${rot * 0.6}deg)`, opacity: 1, offset: 0.55 },
+          { transform: `translate(calc(-50% + ${tx}px), calc(-50% + ${ty + 18}px)) scale(0.5) rotate(${rot}deg)`, opacity: 0 },
+        ],
+        {
+          duration: 620 + Math.random() * 240,
+          easing: "cubic-bezier(0.16, 1, 0.3, 1)",
+          fill: "forwards",
+        }
+      );
+      anim.onfinish = () => heart.remove();
+    }
+  };
+
+  const handleToggleFavorite = (e: React.MouseEvent<HTMLButtonElement>) => {
+    const res = toggleFavoriteRecipeId(recipe.id);
+    setIsFavorite(res.isFavorite);
+    if (res.isFavorite) {
+      spawnLoveExplosion(e.currentTarget);
+    }
+    playSfx(res.isFavorite ? "pop" : "tap");
+  };
+
+  const handleShareRecipe = async () => {
+    playSfx("pop");
+    const shareText = `Cooking ${recipe.name} tonight with CincAI Chef! 🍲`;
+    const shareUrl = "https://cincai.vercel.app/";
+    try {
+      if (typeof navigator !== "undefined" && navigator.share) {
+        await navigator.share({
+          title: `${recipe.name} · CincAI Chef`,
+          text: shareText,
+          url: shareUrl,
+        });
+        return;
+      }
+      if (typeof navigator !== "undefined" && navigator.clipboard) {
+        await navigator.clipboard.writeText(`${shareText}\n${shareUrl}`);
+        setJustShared(true);
+        setTimeout(() => setJustShared(false), 1800);
+      }
+    } catch {
+      // User cancelled share sheet
+    }
+  };
 
   const switchSubTab = (tab: "ingredients" | "steps") => {
     if (tab === activeSubTab) return;
@@ -331,34 +417,91 @@ export default function RecipeDetailModal({
         <header className="px-5 pt-3.5 pb-3 shrink-0">
           <div className="w-10 h-1 neo-sunken rounded-full mx-auto mb-3" />
 
-          {/* Pills Row: Cuisine + Halal on Left, Prep Time Pill + Close on Right */}
-          <div className="flex items-center justify-between gap-2 mb-2">
+          {/* Row 1: Dish Title + Isolated Close Button (Apple Sheet Style) */}
+          <div className="flex items-start justify-between gap-3 mb-2">
+            <h2 className="text-[20px] font-black text-[#0F172A] leading-tight tracking-tight">
+              {recipe.name}
+            </h2>
+            <button
+              onClick={() => requestClose()}
+              className="w-8 h-8 rounded-full neo-raised-sm flex items-center justify-center text-[#64748B] hover:text-[#0F172A] active:scale-90 transition-all shrink-0 cursor-pointer"
+              type="button"
+              aria-label="Close Recipe"
+            >
+              <span className="material-symbols-outlined text-base">close</span>
+            </button>
+          </div>
+
+          {/* Row 2: Metadata Pills on Left, Share & Save on Right */}
+          <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-1.5 flex-wrap">
               <span className="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-[#004730] text-white">
                 {recipe.cuisineLabel}
               </span>
-              {recipe.diet.includes("Halal") && <HalalIcon size={21} />}
-            </div>
-
-            <div className="flex items-center gap-2 shrink-0">
+              {recipe.diet.includes("Halal") && <HalalIcon size={20} />}
               <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full neo-sunken text-[10px] font-extrabold text-[#334155]">
-                <span className="material-symbols-outlined text-[13px] text-[#004730]">schedule</span>
+                <span className="material-symbols-outlined leading-none text-[#004730]" style={{ fontSize: "13px" }}>
+                  schedule
+                </span>
                 <span>{recipe.prepTime}</span>
               </span>
+            </div>
+
+            <div className="flex items-center gap-1.5 shrink-0">
               <button
-                onClick={() => requestClose()}
-                className="w-7 h-7 rounded-full neo-raised-sm flex items-center justify-center text-[#64748B] hover:text-[#0F172A] active:scale-90 transition-all shrink-0 cursor-pointer"
+                onClick={handleShareRecipe}
+                className={`h-7 px-2.5 rounded-full inline-flex items-center gap-1 text-[10.5px] font-extrabold active:scale-95 transition-all shrink-0 cursor-pointer ${
+                  justShared
+                    ? "neo-sunken text-sky-600"
+                    : "neo-raised-sm text-sky-600 ring-1 ring-sky-500/25 hover:text-sky-700"
+                }`}
                 type="button"
-                aria-label="Close Recipe"
+                aria-label="Share Recipe"
+                title={justShared ? "Copied to clipboard!" : "Share Recipe"}
               >
-                <span className="material-symbols-outlined text-sm">close</span>
+                {justShared ? (
+                  <span className="material-symbols-outlined leading-none" style={{ fontSize: "15px" }}>check</span>
+                ) : (
+                  <svg
+                    width="15"
+                    height="15"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2.3"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="M14 5l7 7-7 7v-4.5c-5.5 0-9.2 1.8-11.5 5.5 1-5.8 4.2-10.5 11.5-11.5V5z" />
+                  </svg>
+                )}
+                <span>{justShared ? "Copied" : "Share"}</span>
+              </button>
+              <button
+                onClick={handleToggleFavorite}
+                className={`relative h-7 px-2.5 rounded-full inline-flex items-center gap-1 text-[10.5px] font-extrabold active:scale-95 transition-all shrink-0 cursor-pointer ${
+                  isFavorite
+                    ? "neo-sunken text-rose-500 ring-1 ring-rose-500/35"
+                    : "neo-raised-sm text-rose-500 ring-1 ring-rose-500/20 hover:text-rose-600"
+                }`}
+                type="button"
+                aria-label={isFavorite ? "Remove from Favorites" : "Save to Favorites"}
+                title={isFavorite ? "Remove from Favorites" : "Save to Favorites"}
+              >
+                <span
+                  className="material-symbols-outlined leading-none"
+                  style={{
+                    fontSize: "15px",
+                    fontVariationSettings: isFavorite ? "'FILL' 1" : "'FILL' 0",
+                  }}
+                >
+                  favorite
+                </span>
+                <span>{isFavorite ? "Saved" : "Save"}</span>
               </button>
             </div>
           </div>
-
-          <h2 className="text-[17px] font-extrabold text-[#0F172A] leading-snug tracking-tight">
-            {recipe.name}
-          </h2>
 
           {/* Minimal Segmented Tabs with Sliding Dark-Green Pill Thumb */}
           <div className="mt-3 p-1 rounded-2xl neo-sunken relative grid grid-cols-2 gap-1">
@@ -998,6 +1141,11 @@ export default function RecipeDetailModal({
                   data-testid="confirm-deduct-pantry-btn"
                   onClick={() => {
                     setShowFinishPrompt(false);
+                    recordCookedDish({
+                      id: recipe.id,
+                      name: recipe.name,
+                      cuisineLabel: recipe.cuisineLabel,
+                    });
                     requestClose(() => onFinishCooking(recipe));
                   }}
                   className="flex-1 py-2.5 rounded-xl bg-[#004730] text-white text-xs font-extrabold active:scale-95 transition-all shadow-md cursor-pointer"

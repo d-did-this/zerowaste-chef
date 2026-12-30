@@ -149,6 +149,24 @@
   border-color: var(--zw-primary) !important;
 }
 
+@keyframes heart-burst {
+  0% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(0.4);
+  }
+  70% {
+    opacity: 0.95;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(calc(-50% + var(--hx)), calc(-50% + var(--hy))) scale(1.15);
+  }
+}
+
+.animate-heart-burst {
+  animation: heart-burst 0.65s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
