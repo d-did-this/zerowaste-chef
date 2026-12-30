@@ -8,5 +8,5 @@ export const metadata = {
 };
 
 export default function Home() {
-  return <OfficialV3Client />;
+  return <OfficialV3Client tier3PrimaryProvider="groq" navVariant="merged" />;
 }

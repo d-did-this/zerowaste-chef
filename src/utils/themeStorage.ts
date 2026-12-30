@@ -3,7 +3,11 @@ export type ThemeId =
   | "minimalist-clay"
   | "warm-clay"
   | "fresh-accents"
-  | "classic-clay";
+  | "classic-clay"
+  | "kopitiam-latte"
+  | "bandung-rose"
+  | "nyonya-ceramic"
+  | "sambal-terracotta";
 
 export interface ThemeMeta {
   id: ThemeId;
@@ -55,6 +59,30 @@ export const THEME_OPTIONS: ThemeMeta[] = [
     name: "OG Clay",
     subtitle: "Same design and colors as Minimalist Clay without produce labels.",
     swatches: ["#E0E5EC", "#006948", "#EA580C"],
+  },
+  {
+    id: "kopitiam-latte",
+    name: "Kopitiam Latte",
+    subtitle: "Rich kopi-susu tan clay with roasted espresso & gula melaka accents.",
+    swatches: ["#E5D3BE", "#4A2C18", "#C2410C"],
+  },
+  {
+    id: "bandung-rose",
+    name: "Sirap Bandung",
+    subtitle: "Vibrant rose-milk blush clay with deep bunga raya crimson accents.",
+    swatches: ["#F6D0DC", "#9F1239", "#DB2777"],
+  },
+  {
+    id: "nyonya-ceramic",
+    name: "Nyonya Ceramic",
+    subtitle: "Peranakan porcelain-blue clay with royal cobalt & jade accents.",
+    swatches: ["#D4E4F7", "#1D4ED8", "#0F766E"],
+  },
+  {
+    id: "sambal-terracotta",
+    name: "Sambal Claypot",
+    subtitle: "Spiced terracotta clay with cili padi red & turmeric gold accents.",
+    swatches: ["#F2D2C2", "#B91C1C", "#D97706"],
   },
 ];
 
@@ -116,6 +144,50 @@ export const THEME_PALETTES: Record<ThemeId, ThemePalette> = {
     regenShadow: SHARED_ORANGE_SHADOW,
     pantryAddBg: "#D97706",
   },
+  "kopitiam-latte": {
+    id: "kopitiam-latte",
+    isHeroDark: false,
+    showCategoryLabels: true,
+    primaryBg: "#5C3A21",
+    primaryRingStroke: "#D97706",
+    regenGradient: "linear-gradient(135deg, #7C4D2B 0%, #5C3A21 100%)",
+    regenShadow:
+      "6px 6px 14px rgba(92, 58, 33, 0.34), -4px -4px 10px rgba(255, 250, 244, 0.8), inset 1px 1px 1px rgba(255, 255, 255, 0.25)",
+    pantryAddBg: "#B45309",
+  },
+  "bandung-rose": {
+    id: "bandung-rose",
+    isHeroDark: false,
+    showCategoryLabels: true,
+    primaryBg: "#9F1239",
+    primaryRingStroke: "#EC4899",
+    regenGradient: "linear-gradient(135deg, #BE123C 0%, #9F1239 100%)",
+    regenShadow:
+      "6px 6px 14px rgba(159, 18, 57, 0.32), -4px -4px 10px rgba(255, 248, 250, 0.82), inset 1px 1px 1px rgba(255, 255, 255, 0.25)",
+    pantryAddBg: "#DB2777",
+  },
+  "nyonya-ceramic": {
+    id: "nyonya-ceramic",
+    isHeroDark: false,
+    showCategoryLabels: true,
+    primaryBg: "#1E40AF",
+    primaryRingStroke: "#0D9488",
+    regenGradient: "linear-gradient(135deg, #2563EB 0%, #1E40AF 100%)",
+    regenShadow:
+      "6px 6px 14px rgba(30, 64, 175, 0.32), -4px -4px 10px rgba(248, 252, 255, 0.84), inset 1px 1px 1px rgba(255, 255, 255, 0.25)",
+    pantryAddBg: "#0D9488",
+  },
+  "sambal-terracotta": {
+    id: "sambal-terracotta",
+    isHeroDark: false,
+    showCategoryLabels: true,
+    primaryBg: "#B91C1C",
+    primaryRingStroke: "#EA580C",
+    regenGradient: "linear-gradient(135deg, #DC2626 0%, #B91C1C 100%)",
+    regenShadow:
+      "6px 6px 14px rgba(185, 28, 28, 0.34), -4px -4px 10px rgba(255, 249, 245, 0.82), inset 1px 1px 1px rgba(255, 255, 255, 0.25)",
+    pantryAddBg: "#EA580C",
+  },
 };
 
 export function getThemePalette(theme: ThemeId): ThemePalette {
@@ -131,7 +203,11 @@ export function getSavedTheme(): ThemeId {
       raw === "minimalist-clay" ||
       raw === "warm-clay" ||
       raw === "fresh-accents" ||
-      raw === "classic-clay"
+      raw === "classic-clay" ||
+      raw === "kopitiam-latte" ||
+      raw === "bandung-rose" ||
+      raw === "nyonya-ceramic" ||
+      raw === "sambal-terracotta"
     ) {
       return raw;
     }

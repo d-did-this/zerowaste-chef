@@ -214,7 +214,22 @@ export default function OfficialV3Client({
     [cuisinesState, appliancesState]
   );
 
+  const tourBackupRef = useRef<{
+    pantry: ReturnType<typeof getPantryItems>;
+    grocery: ReturnType<typeof getGroceryList>;
+  } | null>(null);
+
   const handlePrepareTourStart = useCallback(() => {
+    if (!tourBackupRef.current) {
+      tourBackupRef.current = {
+        pantry: getPantryItems(),
+        grocery: getGroceryList(),
+      };
+    }
+    restorePantryItemsSnapshot([]);
+    setCards([]);
+    restoreGroceryListSnapshot([]);
+    setGroceryItems([]);
     setShowPopOutCard(false);
     setSelectedRecipeForDetail(null);
     setIsRecipeInCookMode(false);
@@ -272,27 +287,16 @@ export default function OfficialV3Client({
     }) => {
       markOnboardingCompleted();
       setIsOnboardingOpen(false);
-      if (options?.clearDemoItems) {
-        const current = getPantryItems();
-        const cleaned = current.filter(
-          (item) =>
-            !(
-              item.engineUsed === "Demo Onboarding Scan" ||
-              item.culinaryNote?.includes("(Onboarding Demo)")
-            )
-        );
-        if (cleaned.length !== current.length) {
-          restorePantryItemsSnapshot(cleaned);
-          setCards(cleaned);
-        }
-        const currentGroceries = getGroceryList();
-        const cleanedGroceries = currentGroceries.filter(
-          (g) => g.recipeName !== "Onboarding Demo"
-        );
-        if (cleanedGroceries.length !== currentGroceries.length) {
-          restoreGroceryListSnapshot(cleanedGroceries);
-          setGroceryItems(cleanedGroceries);
-        }
+      setSelectedRecipeForDetail(null);
+      setIsRecipeInCookMode(false);
+      setShowPopOutCard(false);
+      if (tourBackupRef.current) {
+        const backup = tourBackupRef.current;
+        tourBackupRef.current = null;
+        restorePantryItemsSnapshot(backup.pantry);
+        setCards(backup.pantry);
+        restoreGroceryListSnapshot(backup.grocery);
+        setGroceryItems(backup.grocery);
       }
       if (options?.destinationTab) {
         if (options.destinationTab === "cook-now") {
@@ -1951,6 +1955,7 @@ export default function OfficialV3Client({
                 <div className="flex items-center gap-1.5 shrink-0">
                   <button
                     data-testid="open-tour-help-btn"
+                    data-tour="pantry-help-btn"
                     onClick={() => setHelpTab("pantry")}
                     className={`w-9 h-9 rounded-full flex items-center justify-center transition-all cursor-pointer ${
                       helpTab === "pantry" ? "neo-sunken text-[#004730]" : "neo-raised-sm text-foreground hover:text-[#004730] active:scale-95"
@@ -1962,28 +1967,32 @@ export default function OfficialV3Client({
                     <span className="material-symbols-outlined text-base">help</span>
                   </button>
 
-                  <button
-                    onClick={() => setIsThemeModalOpen(true)}
-                    className={`w-9 h-9 rounded-full flex items-center justify-center transition-all cursor-pointer ${
-                      isThemeModalOpen ? "neo-sunken text-[#004730]" : "neo-raised-sm text-foreground hover:text-[#004730] active:scale-95"
-                    }`}
-                    title="Theme & Style Settings"
-                    aria-label="Theme & Style Settings"
-                    type="button"
-                  >
-                    <span className="material-symbols-outlined text-base">settings</span>
-                  </button>
+                  {resolvedNavVariant === "classic" && (
+                    <>
+                      <button
+                        onClick={() => setIsThemeModalOpen(true)}
+                        className={`w-9 h-9 rounded-full flex items-center justify-center transition-all cursor-pointer ${
+                          isThemeModalOpen ? "neo-sunken text-[#004730]" : "neo-raised-sm text-foreground hover:text-[#004730] active:scale-95"
+                        }`}
+                        title="Theme & Style Settings"
+                        aria-label="Theme & Style Settings"
+                        type="button"
+                      >
+                        <span className="material-symbols-outlined text-base">settings</span>
+                      </button>
 
-                  <button
-                    onClick={toggleFullscreen}
-                    className="w-9 h-9 rounded-full neo-raised-sm flex items-center justify-center text-foreground hover:text-[#004730] active:scale-95 transition-all cursor-pointer"
-                    title={isFullscreen ? "Exit Fullscreen" : "Enter Fullscreen"}
-                    type="button"
-                  >
-                    <span className="material-symbols-outlined text-base">
-                      {isFullscreen ? "fullscreen_exit" : "fullscreen"}
-                    </span>
-                  </button>
+                      <button
+                        onClick={toggleFullscreen}
+                        className="w-9 h-9 rounded-full neo-raised-sm flex items-center justify-center text-foreground hover:text-[#004730] active:scale-95 transition-all cursor-pointer"
+                        title={isFullscreen ? "Exit Fullscreen" : "Enter Fullscreen"}
+                        type="button"
+                      >
+                        <span className="material-symbols-outlined text-base">
+                          {isFullscreen ? "fullscreen_exit" : "fullscreen"}
+                        </span>
+                      </button>
+                    </>
+                  )}
                 </div>
               </header>
 
@@ -2713,16 +2722,18 @@ export default function OfficialV3Client({
                 >
                   <span className="material-symbols-outlined text-base">help</span>
                 </button>
-                <button
-                  onClick={toggleFullscreen}
-                  className="w-9 h-9 rounded-full neo-raised-sm flex items-center justify-center text-foreground hover:text-[#004730] active:scale-95 transition-all cursor-pointer"
-                  title={isFullscreen ? "Exit Fullscreen" : "Enter Fullscreen"}
-                  type="button"
-                >
-                  <span className="material-symbols-outlined text-base">
-                    {isFullscreen ? "fullscreen_exit" : "fullscreen"}
-                  </span>
-                </button>
+                {resolvedNavVariant === "classic" && (
+                  <button
+                    onClick={toggleFullscreen}
+                    className="w-9 h-9 rounded-full neo-raised-sm flex items-center justify-center text-foreground hover:text-[#004730] active:scale-95 transition-all cursor-pointer"
+                    title={isFullscreen ? "Exit Fullscreen" : "Enter Fullscreen"}
+                    type="button"
+                  >
+                    <span className="material-symbols-outlined text-base">
+                      {isFullscreen ? "fullscreen_exit" : "fullscreen"}
+                    </span>
+                  </button>
+                )}
               </div>
             </header>
 
@@ -3647,6 +3658,8 @@ export default function OfficialV3Client({
                   setGroceryItems([]);
                 }}
                 showToast={showToast}
+                isFullscreen={isFullscreen}
+                onToggleFullscreen={toggleFullscreen}
               />
             </section>
           </div>

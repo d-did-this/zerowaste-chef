@@ -68,289 +68,145 @@ const RECIPE_SOURCES = [
 
 const ALL_STEPS: MicroStep[] = [
   {
-    id: "s1-ai-scan",
-    tag: "Scan · 3-Tier AI",
-    tab: "scanner",
-    targetId: "scanner-deck",
-    title: "How Our 3-Tier AI Brain Works",
-    text: "Our Self-Trained 16-Class Malaysian CNN runs offline in 0.2s first, then MobileNet-1K, and escalates unfamiliar items to Gemini Cloud.",
-  },
-  {
-    id: "s2-extra-modes",
-    tag: "Scan · 4 Input Modes",
+    id: "s1-scan-modes",
+    tag: "Scan",
     tab: "scanner",
     targetId: "scanner-extra-modes",
-    title: "Bulk Hauls, Barcodes & Manual",
-    text: "Use Batch Scan for full grocery hauls, Barcode for packaged sauces, Gallery Upload for saved photos, or Manual for Quick Pick.",
+    title: "4 Ways to Scan",
+    text: "AI Camera, Batch haul, Barcode, or Manual.",
   },
   {
-    id: "s3-do-scan",
-    tag: "Your Turn! 📸",
+    id: "s2-try-scan",
+    tag: "Scan",
     tab: "scanner",
     targetId: "scanner-deck",
     waitForClick: true,
-    title: "Try Scanning Your First Item!",
-    text: "Snap any real ingredient with the shutter — or tap Demo Banana 🍌 below to watch the live AI HUD in action!",
+    title: "Scan an Item",
+    text: "Snap a photo — or tap Demo Banana 🍌.",
     helperAction: "demo-banana",
   },
   {
-    id: "s4-recheck",
-    tag: "Scan · Cloud Backup",
-    tab: "scanner",
-    targetId: "popout-recheck-gemini",
-    title: "Wrong Guess? One-Tap Gemini!",
-    text: "Dim lighting or tricky angles? Tap Gemini Vision to re-check with Google's cloud AI — it also catches non-food items.",
-  },
-  {
-    id: "s5-add-pantry",
-    tag: "Your Turn! 👇",
+    id: "s3-add-pantry",
+    tag: "Scan",
     tab: "scanner",
     targetId: "popout-add-pantry",
     waitForClick: true,
-    title: "Tap 'Add to Pantry'!",
-    text: "You can tweak quantity or unit above anytime. Tap the glowing button now to dock Banana into your Digital Pantry!",
+    title: "Add to Pantry",
+    text: "Tap below to save it to your fridge.",
   },
   {
-    id: "s6-pantry-item",
-    tag: "Pantry · Live Stock",
-    tab: "pantry",
-    targetId: "pantry-first-card",
-    allowTinker: true,
-    title: "Your Scanned Banana Is Live!",
-    text: "Try tapping − / + or the unit pill to spin our Apple-style wheel picker! Tap the photo anytime for storage notes, then hit Next.",
-  },
-  {
-    id: "s7-pantry-controls",
-    tag: "Pantry · Organize",
-    tab: "pantry",
-    targetId: "pantry-controls",
-    allowTinker: true,
-    allowTinkerDropdown: true,
-    title: "Tinker With Filter, Sort & View!",
-    text: "Feel free to try 'All' (filter Produce/Proteins/Seasoning), '⇅' (sort Newest, A–Z, Qty), or Grid/List View right now — then tap Next!",
-  },
-  {
-    id: "s8-generate-btn",
-    tag: "Your Turn! ✨",
+    id: "s4-jom-cook",
+    tag: "Pantry",
     tab: "pantry",
     targetId: "pantry-generate-btn",
     waitForClick: true,
-    title: "Tap 'Generate Meals'!",
-    text: "Ready to see what you can cook? Tap the glowing button to pick your preferred cuisines and kitchen appliances!",
+    title: "Tap Jom Cook!",
+    text: "Let's match recipes with your pantry.",
   },
   {
-    id: "s9a-cuisines",
-    tag: "Your Turn! 🍜",
+    id: "s5-cuisines",
+    tag: "Cook",
     tab: "cook-now",
     mealStep: "cuisines",
     targetId: "cuisine-next-cta",
     waitForClick: true,
     allowAllClicks: true,
-    title: "Step 1: Pick Your Cuisines!",
-    text: "Tap any Malaysian cuisines you feel like eating (Malay, Chinese, Indian, Borneo), then tap the glowing 'Choose Appliance Next' button below!",
+    title: "Pick Cuisines",
+    text: "Choose what you crave, then tap Next.",
   },
   {
-    id: "s9b-appliances",
-    tag: "Your Turn! 🍳",
+    id: "s6-appliances",
+    tag: "Cook",
     tab: "cook-now",
     mealStep: "appliances",
     targetId: "appliance-generate-cta",
     waitForClick: true,
     allowAllClicks: true,
-    title: "Step 2: Pick Your Kitchen Tools!",
-    text: "Tap the appliances you have on the kitchen illustration (Wok, Pot, Air Fryer, etc.), then tap the glowing 'View Matched Recipes' button!",
+    title: "Pick Appliances",
+    text: "Tap tools you have, then view recipes.",
   },
   {
-    id: "s10a-my-kitchen-empty",
-    tag: "Cook · My Kitchen Match",
-    tab: "cook-now",
-    cookMode: "ingredients-to-meals",
-    mealStep: "recipes",
-    targetId: "cook-empty-state",
-    fallbackTargetId: "cook-mode-switch",
-    title: "Why Is 'My Kitchen' Empty?",
-    text: "My Kitchen Match only shows dishes where you already own at least 75% of the ingredients. Because we don't have enough ingredients in our Pantry yet, it's empty — scan more items to unlock ready-to-cook matches!",
-  },
-  {
-    id: "s10b-explore-all",
-    tag: "Your Turn! 🧭",
-    tab: "cook-now",
-    cookMode: "ingredients-to-meals",
-    mealStep: "recipes",
-    targetId: "cook-explore-btn",
-    waitForClick: true,
-    title: "Tap 'Explore All' to Browse 250 Dishes!",
-    text: "Don't have enough ingredients yet? Tap the glowing 'Explore All' tab to browse all 250 authentic Malaysian recipes anytime!",
-    funFact: "✨ Fun fact: 0% AI-generated — 100% real local recipes from Malaysian creators!",
-  },
-  {
-    id: "s11-cook-search",
-    tag: "Cook · Craving Search",
-    tab: "cook-now",
-    cookMode: "meals-to-ingredients",
-    mealStep: "recipes",
-    targetId: "cook-explore-search",
-    allowTinker: true,
-    title: "Search Any Dish or Ingredient 🔍",
-    text: "Try typing 'Rendang', 'Laksa', or 'Ayam' right now to see live results — then clear or tap Next when ready!",
-    funFact: "✨ Fun fact: 0% AI-generated — every dish comes from real Malaysian cooks!",
-  },
-  {
-    id: "s12-cook-filters",
-    tag: "Cook · Smart Sorting",
-    tab: "cook-now",
-    cookMode: "meals-to-ingredients",
-    mealStep: "recipes",
-    targetId: "cook-sort-filter",
-    allowTinker: true,
-    allowTinkerDropdown: true,
-    title: "Tinker With Sort & Cuisine Filter!",
-    text: "Try tapping Time (fastest first), Ingr. (fewest items), Tools (less washing up), or open the Filter dropdown to browse cuisines — then tap Next!",
-  },
-  {
-    id: "s13-stat-grid",
-    tag: "Cook · Fuzzy Score",
-    tab: "cook-now",
-    cookMode: "meals-to-ingredients",
-    mealStep: "recipes",
-    targetId: "recipe-stat-grid",
-    title: "Why Cook Score Beats Raw %",
-    text: "Blue Cook Score uses Mamdani Fuzzy Logic (Match % + Time + Tools) so a quick 10-min 75% dish ranks above a slow 90-min 80% dish!",
-    isStatLegend: true,
-  },
-  {
-    id: "s14-open-recipe",
-    tag: "Your Turn! 🍲",
+    id: "s7-open-recipe",
+    tag: "Cook",
     tab: "cook-now",
     cookMode: "meals-to-ingredients",
     mealStep: "recipes",
     targetId: "recipe-first-card",
     scrollBlock: "start",
     waitForClick: true,
-    title: "Tap the Recipe Card to Open It!",
-    text: "Optional: tap 'Stock Demo Dish' first to hit 100% Ready — then tap directly on the glowing recipe card to pop it open!",
-    helperAction: "demo-dish",
+    title: "Pick Any Recipe",
+    text: "Tap a dish to see ingredients & steps.",
   },
   {
-    id: "s15-shop-missing",
-    tag: "Your Turn! 🛒",
+    id: "s8-shop-missing",
+    tag: "Cook",
     tab: "cook-now",
     cookMode: "meals-to-ingredients",
     mealStep: "recipes",
     targetId: "recipe-shop-missing",
     waitForClick: true,
     keepRecipeOpen: true,
-    title: "Tap 'Shop Missing' to Export!",
-    text: "Missing ingredients? Tap the glowing 'Shop Missing' button to fly ONLY the items you lack straight into your Grocery List!",
+    title: "Shop Missing",
+    text: "Tap to send missing items to Grocery.",
   },
   {
-    id: "s15b-cook-mode",
-    tag: "Your Turn! 👩‍🍳",
-    tab: "cook-now",
-    cookMode: "meals-to-ingredients",
-    mealStep: "recipes",
-    targetId: "recipe-start-cooking",
-    waitForClick: true,
-    keepRecipeOpen: true,
-    title: "Tap 'Start Cooking' for Live Steps!",
-    text: "Ready to cook? Tap the glowing 'Start Cooking' button to preview step-by-step instructions with built-in timers!",
-  },
-  {
-    id: "s15c-cook-steps-info",
-    tag: "Cook · Auto-Deduct",
-    tab: "cook-now",
-    cookMode: "meals-to-ingredients",
-    mealStep: "recipes",
-    targetId: null,
-    keepRecipeOpen: true,
-    title: "Step Timers & Finish Auto-Deduct!",
-    text: "Each step highlights measurements, appliances & 1-tap timers. On the final step, tap Finish → 'Yes, Update' to auto-deduct used ingredients from your Pantry!",
-  },
-  {
-    id: "s16-grocery-add",
-    tag: "Your Turn! 🛒",
-    tab: "grocery",
-    targetId: "grocery-add-btn",
-    waitForClick: true,
-    title: "Add 1 Item to Your Grocery List",
-    text: "Tap the glowing '+' button to add your own item — or tap Quick Demo Garlic 🧄 below to test!",
-    helperAction: "demo-grocery",
-  },
-  {
-    id: "s17-grocery-check",
-    tag: "Your Turn! ✅",
+    id: "s9-grocery-check",
+    tag: "Grocery",
     tab: "grocery",
     targetId: "grocery-first-checkbox",
     waitForClick: true,
-    title: "Cross It Off as Bought!",
-    text: "At the supermarket? Tap the glowing circle to cross off what's in your basket.",
+    title: "Cross Off Bought",
+    text: "Tap a circle to mark it bought.",
   },
   {
-    id: "s18-grocery-restock",
-    tag: "Your Turn! 📦",
+    id: "s10-grocery-restock",
+    tag: "Grocery",
     tab: "grocery",
     targetId: "grocery-restock-btn",
     waitForClick: true,
-    title: "One-Tap Restock to Pantry!",
-    text: "Tap the glowing green bar to fly every crossed-off item straight into your Digital Pantry!",
+    title: "Add to Pantry",
+    text: "Tap below to restock in 1 tap.",
   },
   {
-    id: "s19-sources",
-    tag: "Authentic & Saved",
-    tab: "cook-now",
-    cookMode: "meals-to-ingredients",
-    mealStep: "recipes",
-    targetId: null,
-    title: "100% Real Local Malaysian Recipes",
-    text: "None of our recipes are AI-generated — measurements & safety are real, with direct source links inside every dish. Your meal plan stays saved until you tap Regenerate!",
-    isSourcesCard: true,
-  },
-  {
-    id: "s20-theme-finale",
-    tag: "All Set! 🎉",
+    id: "s11-help-finale",
+    tag: "Help",
     tab: "pantry",
-    targetId: null,
-    title: "Pick Your Style & Enjoy CincAI!",
-    text: "Preview any theme live below — and you can replay this tour anytime from the '?' button next to Settings!",
+    targetId: "pantry-help-btn",
+    title: "Need Help? Tap (?)",
+    text: "Every tab has a (?) visual guide at the top.",
     isThemeFinale: true,
   },
 ];
 
 const FLOW_MAP: Record<OnboardingFlowId, string[]> = {
-  "full-tour": ALL_STEPS.map((s) => s.id),
-  "dont-know": [
-    "s1-ai-scan",
-    "s2-extra-modes",
-    "s3-do-scan",
-    "s4-recheck",
-    "s5-add-pantry",
-    "s6-pantry-item",
-    "s7-pantry-controls",
-    "s8-generate-btn",
-    "s9a-cuisines",
-    "s9b-appliances",
-    "s10a-my-kitchen-empty",
-    "s10b-explore-all",
-    "s12-cook-filters",
-    "s13-stat-grid",
-    "s14-open-recipe",
-    "s15b-cook-mode",
-    "s15c-cook-steps-info",
-    "s19-sources",
-    "s20-theme-finale",
+  "full-tour": [
+    "s1-scan-modes",
+    "s2-try-scan",
+    "s3-add-pantry",
+    "s4-jom-cook",
+    "s5-cuisines",
+    "s6-appliances",
+    "s7-open-recipe",
+    "s8-shop-missing",
+    "s9-grocery-check",
+    "s10-grocery-restock",
+    "s11-help-finale",
   ],
-  // Starts directly in Explore All (meals-to-ingredients) so it lands on the exact right page & highlight!
+  "dont-know": [
+    "s1-scan-modes",
+    "s2-try-scan",
+    "s3-add-pantry",
+    "s4-jom-cook",
+    "s5-cuisines",
+    "s6-appliances",
+    "s11-help-finale",
+  ],
   "know-craving": [
-    "s11-cook-search",
-    "s12-cook-filters",
-    "s13-stat-grid",
-    "s14-open-recipe",
-    "s15-shop-missing",
-    "s16-grocery-add",
-    "s17-grocery-check",
-    "s18-grocery-restock",
-    "s19-sources",
-    "s20-theme-finale",
+    "s7-open-recipe",
+    "s8-shop-missing",
+    "s9-grocery-check",
+    "s10-grocery-restock",
+    "s11-help-finale",
   ],
 };
 
@@ -522,52 +378,43 @@ export default function OnboardingSpotlight({
       liveState.groceryCount > baselineRef.current.groceryCount ||
       liveState.groceryTotalQty > baselineRef.current.groceryTotalQty;
 
-    if (currentStep.id === "s3-do-scan" && liveState.showPopOutCard) {
-      advance(1100);
+    if (currentStep.id === "s2-try-scan" && liveState.showPopOutCard) {
+      advance(950);
     } else if (
-      currentStep.id === "s5-add-pantry" &&
+      currentStep.id === "s3-add-pantry" &&
       pantryAdded &&
       !liveState.showPopOutCard
     ) {
       advance(STEP_PAUSE_MS);
     } else if (
-      currentStep.id === "s8-generate-btn" &&
+      currentStep.id === "s4-jom-cook" &&
       liveState.activeTab === "cook-now" &&
       (liveState.mealFlowStep === "cuisines" || liveState.mealFlowStep === "appliances")
     ) {
       advance(STEP_PAUSE_MS);
     } else if (
-      currentStep.id === "s9a-cuisines" &&
+      currentStep.id === "s5-cuisines" &&
       liveState.activeTab === "cook-now" &&
       (liveState.mealFlowStep === "appliances" || liveState.mealFlowStep === "recipes")
     ) {
       advance(STEP_PAUSE_MS);
     } else if (
-      currentStep.id === "s9b-appliances" &&
+      currentStep.id === "s6-appliances" &&
       liveState.activeTab === "cook-now" &&
       liveState.mealFlowStep === "recipes"
     ) {
       advance(STEP_PAUSE_MS);
-    } else if (
-      currentStep.id === "s10b-explore-all" &&
-      liveState.cookMode === "meals-to-ingredients"
-    ) {
+    } else if (currentStep.id === "s7-open-recipe" && liveState.hasOpenRecipe) {
       advance(STEP_PAUSE_MS);
-    } else if (currentStep.id === "s14-open-recipe" && liveState.hasOpenRecipe) {
-      advance(STEP_PAUSE_MS);
-    } else if (currentStep.id === "s15-shop-missing" && groceryAdded) {
-      advance(STEP_PAUSE_MS);
-    } else if (currentStep.id === "s15b-cook-mode" && liveState.isRecipeInCookMode) {
-      advance(STEP_PAUSE_MS);
-    } else if (currentStep.id === "s16-grocery-add" && groceryAdded) {
+    } else if (currentStep.id === "s8-shop-missing" && groceryAdded) {
       advance(STEP_PAUSE_MS);
     } else if (
-      currentStep.id === "s17-grocery-check" &&
+      currentStep.id === "s9-grocery-check" &&
       liveState.groceryCheckedCount > baselineRef.current.groceryCheckedCount
     ) {
       advance(STEP_PAUSE_MS);
     } else if (
-      currentStep.id === "s18-grocery-restock" &&
+      currentStep.id === "s10-grocery-restock" &&
       (pantryAdded || liveState.groceryCheckedCount < baselineRef.current.groceryCheckedCount)
     ) {
       advance(STEP_PAUSE_MS);
@@ -655,7 +502,7 @@ export default function OnboardingSpotlight({
   };
 
   const handleNext = () => {
-    if (currentStep?.id === "s14-open-recipe" && !liveState.hasOpenRecipe) {
+    if (currentStep?.id === "s7-open-recipe" && !liveState.hasOpenRecipe) {
       onOpenFirstRecipe();
     }
     if (stepIdx < activeSteps.length - 1) {
@@ -684,20 +531,20 @@ export default function OnboardingSpotlight({
         aria-modal="true"
         aria-label="CincAI Onboarding"
       >
-        <div className="w-full sm:max-w-[400px] bg-[#F4F1EA] rounded-t-[32px] sm:rounded-[32px] overflow-hidden flex flex-col shadow-2xl border border-white/80 animate-modal-sheet-bounce-in max-h-[92vh]">
-          {/* Clean Solid White Header */}
-          <div className="bg-white px-5 pt-4 pb-4 border-b border-slate-200/80 flex flex-col gap-3 shrink-0">
-            <div className="w-10 h-1 bg-slate-200 rounded-full mx-auto sm:hidden" />
+        <div className="w-full sm:max-w-[400px] bg-[var(--zw-bg)] neo-raised rounded-t-[32px] sm:rounded-[32px] overflow-hidden flex flex-col shadow-2xl animate-modal-sheet-bounce-in max-h-[92vh]">
+          {/* Pure Neumorphic Header */}
+          <div className="px-5 pt-4 pb-3 flex flex-col gap-3 shrink-0">
+            <div className="w-10 h-1.5 neo-sunken rounded-full mx-auto sm:hidden" />
             <div className="flex items-center gap-3.5">
-              <div className="w-13 h-13 rounded-2xl overflow-hidden shadow-md border-2 border-white bg-[#EA580C] p-0.5 shrink-0">
+              <div className="w-13 h-13 rounded-2xl neo-raised-sm bg-[#EA580C] p-0.5 shrink-0 overflow-hidden">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src="/icons/icon-192.png" alt="CincAI Chef" className="w-full h-full object-cover rounded-[12px]" />
               </div>
               <div className="min-w-0">
-                <h2 className="text-[17px] font-black text-[#111315] tracking-tight leading-tight">
+                <h2 className="text-[17px] font-black text-foreground tracking-tight leading-tight">
                   Welcome to CincAI Chef
                 </h2>
-                <p className="text-[11.5px] text-slate-500 font-semibold mt-0.5">
+                <p className="text-[11.5px] text-muted font-semibold mt-0.5">
                   Pick how you&apos;d like to start cooking smarter
                 </p>
               </div>
@@ -705,15 +552,19 @@ export default function OnboardingSpotlight({
           </div>
 
           {/* Scrollable Body */}
-          <div className="p-4 flex flex-col gap-3 overflow-y-auto no-scrollbar">
-            {/* Merged Hero + 2-Column Illustrated Visual Grid */}
+          <div className="px-4 pb-5 pt-1 flex flex-col gap-3 overflow-y-auto no-scrollbar">
+            {/* Merged Hero + 2-Column Neumorphic Illustrated Grid */}
             <div data-testid="onboarding-2x2-grid" className="flex flex-col gap-3">
               {/* Featured Full-Width Hero Card: Full App Tour */}
               <button
                 data-testid="onboarding-flow-full"
                 onClick={() => startFlow("full-tour")}
-                className="w-full p-4 rounded-[24px] text-white text-left flex items-center justify-between gap-3 active:scale-[0.98] transition-all cursor-pointer shadow-md relative overflow-hidden"
-                style={{ backgroundColor: palette.primaryBg }}
+                className="w-full p-4 rounded-[24px] text-white text-left flex items-center justify-between gap-3 active:scale-[0.98] transition-all cursor-pointer relative overflow-hidden"
+                style={{
+                  backgroundColor: palette.primaryBg,
+                  boxShadow:
+                    "6px 8px 16px rgba(0, 71, 48, 0.34), -3px -3px 8px rgba(255, 255, 255, 0.65)",
+                }}
                 type="button"
               >
                 <div className="flex flex-col gap-1 min-w-0 z-10">
@@ -724,7 +575,7 @@ export default function OnboardingSpotlight({
                   </div>
                   <div className="text-[15px] font-black leading-tight mt-0.5">Full App Tour</div>
                   <div className="text-[11px] text-emerald-100/90 leading-snug">
-                    Scan, Pantry, Cook &amp; Grocery in 60s
+                    Interactive walkthrough · quick &amp; easy
                   </div>
                 </div>
                 {/* Custom Mini Workflow Graphic */}
@@ -742,17 +593,20 @@ export default function OnboardingSpotlight({
                 </div>
               </button>
 
-              {/* 2-Column Illustrated Cards */}
+              {/* 2-Column Neumorphic Illustrated Cards */}
               <div className="grid grid-cols-2 gap-3">
-                {/* Card 1: I Have Ingredients */}
+                {/* Card 1: Have Ingredients? (Warm Spice-Orange Outer Card + Light Inner Icon Well) */}
                 <button
                   data-testid="onboarding-flow-dont-know"
                   onClick={() => startFlow("dont-know")}
-                  className="p-3.5 rounded-[24px] bg-white border border-slate-200/80 text-left flex flex-col justify-between gap-3 hover:border-[#004730]/40 active:scale-[0.97] transition-all cursor-pointer shadow-xs min-h-[154px]"
+                  className="p-3.5 rounded-[24px] bg-[#EA580C] text-white text-left flex flex-col justify-between gap-3 active:scale-[0.97] transition-all cursor-pointer min-h-[154px]"
+                  style={{
+                    boxShadow:
+                      "6px 8px 16px rgba(234, 88, 12, 0.34), -3px -3px 8px rgba(255, 255, 255, 0.65)",
+                  }}
                   type="button"
                 >
-                  {/* Custom Illustrated Scan + Veggies Graphic */}
-                  <div className="w-full h-16 rounded-2xl bg-emerald-50/90 flex items-center justify-center">
+                  <div className="w-full h-16 rounded-2xl bg-[var(--zw-bg)] shadow-inner flex items-center justify-center">
                     <svg width="56" height="48" viewBox="0 0 56 48" fill="none">
                       <path d="M8 14V10a4 4 0 0 1 4-4h5M39 6h5a4 4 0 0 1 4 4v4M48 34v4a4 4 0 0 1-4 4h-5M17 42h-5a4 4 0 0 1-4-4v-4" stroke="#006948" strokeWidth="2.4" strokeLinecap="round" />
                       <circle cx="25" cy="23" r="8" fill="#22C55E" />
@@ -763,24 +617,27 @@ export default function OnboardingSpotlight({
                     </svg>
                   </div>
                   <div>
-                    <div className="text-[13px] font-black text-[#111315] leading-tight">
-                      Have Ingredients
+                    <div className="text-[13px] font-black text-white leading-tight">
+                      Have Ingredients?
                     </div>
-                    <div className="text-[10.5px] text-slate-500 font-medium leading-snug mt-1">
+                    <div className="text-[10.5px] text-orange-100 font-medium leading-snug mt-1">
                       Scan fridge &amp; see what to cook
                     </div>
                   </div>
                 </button>
 
-                {/* Card 2: I Know What to Cook */}
+                {/* Card 2: Know What to Cook? (Warm Spice-Orange Outer Card + Light Inner Icon Well) */}
                 <button
                   data-testid="onboarding-flow-know-craving"
                   onClick={() => startFlow("know-craving")}
-                  className="p-3.5 rounded-[24px] bg-white border border-slate-200/80 text-left flex flex-col justify-between gap-3 hover:border-[#EA580C]/40 active:scale-[0.97] transition-all cursor-pointer shadow-xs min-h-[154px]"
+                  className="p-3.5 rounded-[24px] bg-[#EA580C] text-white text-left flex flex-col justify-between gap-3 active:scale-[0.97] transition-all cursor-pointer min-h-[154px]"
+                  style={{
+                    boxShadow:
+                      "6px 8px 16px rgba(234, 88, 12, 0.34), -3px -3px 8px rgba(255, 255, 255, 0.65)",
+                  }}
                   type="button"
                 >
-                  {/* Custom Illustrated Steaming Bowl Graphic */}
-                  <div className="w-full h-16 rounded-2xl bg-orange-50/90 flex items-center justify-center">
+                  <div className="w-full h-16 rounded-2xl bg-[var(--zw-bg)] shadow-inner flex items-center justify-center">
                     <svg width="56" height="48" viewBox="0 0 56 48" fill="none">
                       <path d="M21 15c0-2.5 2-3.5 2-6M28 14c0-2.5 2-3.5 2-6M35 15c0-2.5 2-3.5 2-6" stroke="#EA580C" strokeWidth="2.2" strokeLinecap="round" />
                       <path d="M12 23h32c0 9-6.5 16-16 16S12 32 12 23z" fill="#EA580C" />
@@ -791,10 +648,10 @@ export default function OnboardingSpotlight({
                     </svg>
                   </div>
                   <div>
-                    <div className="text-[13px] font-black text-[#111315] leading-tight">
-                      Know What to Cook
+                    <div className="text-[13px] font-black text-white leading-tight">
+                      Know What to Cook?
                     </div>
-                    <div className="text-[10.5px] text-slate-500 font-medium leading-snug mt-1">
+                    <div className="text-[10.5px] text-orange-100 font-medium leading-snug mt-1">
                       250+ dishes &amp; shop missing
                     </div>
                   </div>
@@ -802,22 +659,22 @@ export default function OnboardingSpotlight({
               </div>
             </div>
 
-            {/* Compact Install Fullscreen App Strip (when in browser tab) */}
+            {/* Neumorphic Install Fullscreen App Strip */}
             {!isStandalone && (
               <div
                 data-testid="menu-install-app-card"
-                className="rounded-2xl bg-white border border-emerald-200/80 p-3 flex flex-col gap-2"
+                className="rounded-2xl neo-raised-sm p-3 flex flex-col gap-2"
               >
                 <div className="flex items-center justify-between gap-2.5">
                   <div className="flex items-center gap-2.5 min-w-0">
-                    <div className="w-8 h-8 rounded-lg bg-[#004730]/10 text-[#004730] flex items-center justify-center shrink-0">
+                    <div className="w-8 h-8 rounded-xl neo-sunken text-[#004730] flex items-center justify-center shrink-0">
                       <span className="material-symbols-outlined text-lg">install_mobile</span>
                     </div>
                     <div className="min-w-0">
-                      <div className="text-[11.5px] font-extrabold text-[#111315] leading-tight">
+                      <div className="text-[11.5px] font-extrabold text-foreground leading-tight">
                         Install as Fullscreen App
                       </div>
-                      <div className="text-[10px] text-slate-500 font-medium">
+                      <div className="text-[10px] text-muted font-medium">
                         No browser bar, works like a native app
                       </div>
                     </div>
@@ -831,14 +688,14 @@ export default function OnboardingSpotlight({
                         setShowInstallGuide((prev) => !prev);
                       }
                     }}
-                    className="px-3 py-1.5 rounded-xl bg-[#004730] text-white text-[10.5px] font-extrabold shrink-0 active:scale-95 transition-all cursor-pointer"
+                    className="px-3 py-1.5 rounded-xl bg-[#004730] text-white text-[10.5px] font-extrabold shrink-0 active:scale-95 transition-all cursor-pointer shadow-xs"
                     type="button"
                   >
                     {deferredPrompt ? "Install" : showInstallGuide ? "Hide" : "How?"}
                   </button>
                 </div>
                 {showInstallGuide && (
-                  <div className="rounded-xl bg-[#F4F1EA] px-3 py-2 text-[10.5px] text-slate-700 space-y-0.5">
+                  <div className="rounded-xl neo-sunken px-3 py-2 text-[10.5px] text-foreground/85 space-y-0.5">
                     <div><strong>iPhone Safari:</strong> Tap <strong>Share (⎋)</strong> → <strong>Add to Home Screen</strong>.</div>
                     <div><strong>Android Chrome:</strong> Tap <strong>⋮ Menu</strong> → <strong>Install App</strong>.</div>
                   </div>
@@ -846,22 +703,35 @@ export default function OnboardingSpotlight({
               </div>
             )}
 
-            {/* Subtle Camera Permission Note */}
-            <div
-              data-testid="camera-permission-tip"
-              className="flex items-center justify-center gap-1.5 text-[10.5px] font-semibold text-slate-500 px-2"
+            {/* Watch App Demo Video Link */}
+            <a
+              data-testid="onboarding-demo-video-link"
+              href="https://youtu.be/I0Zwkpn240A"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="w-full py-2.5 px-3.5 rounded-2xl neo-raised-sm flex items-center justify-between gap-2.5 text-left active:scale-[0.98] transition-all"
             >
-              <span className="material-symbols-outlined text-sm text-[#EA580C]">photo_camera</span>
-              <span>
-                Tap <strong className="text-[#111315]">Allow Camera</strong> when prompted so AI Scan works.
-              </span>
-            </div>
+              <div className="flex items-center gap-2.5 min-w-0">
+                <div className="w-8 h-8 rounded-xl bg-rose-600 text-white flex items-center justify-center shrink-0 shadow-xs">
+                  <span className="material-symbols-outlined text-base">play_arrow</span>
+                </div>
+                <div className="min-w-0">
+                  <div className="text-[11.5px] font-extrabold text-foreground leading-tight">
+                    Watch App Demo Video
+                  </div>
+                  <div className="text-[10px] text-muted font-medium">
+                    Quick walkthrough on YouTube
+                  </div>
+                </div>
+              </div>
+              <span className="material-symbols-outlined text-sm text-muted shrink-0">open_in_new</span>
+            </a>
 
-            {/* Clean Skip Action */}
+            {/* Neumorphic Skip Button */}
             <button
               data-testid="onboarding-flow-skip"
               onClick={() => onComplete()}
-              className="w-full py-2.5 rounded-xl text-xs font-extrabold text-slate-500 hover:text-[#111315] hover:bg-black/5 active:scale-[0.99] transition-all cursor-pointer"
+              className="w-full py-2.5 rounded-2xl neo-sunken text-xs font-extrabold text-muted hover:text-foreground active:scale-[0.98] transition-all cursor-pointer"
               type="button"
             >
               Skip &amp; Explore Freely
@@ -882,8 +752,7 @@ export default function OnboardingSpotlight({
   // =========================================================================
   // ACTIVE TOUR: ULTRA-LIGHT 28% 4-PANEL HOLE-PUNCH + STRICT CLICK ISOLATION
   // =========================================================================
-  const isCenteredCard =
-    !targetRect || currentStep.isSourcesCard || currentStep.isThemeFinale;
+  const isCenteredCard = !targetRect || currentStep.isSourcesCard;
   const placeCoachAbove =
     targetRect !== null && targetRect.top + targetRect.height / 2 > containerSize.height * 0.46;
   const progressPct = Math.round(((stepIdx + 1) / Math.max(1, activeSteps.length)) * 100);
@@ -897,8 +766,7 @@ export default function OnboardingSpotlight({
       {targetRect &&
       !currentStep.allowAllClicks &&
       !currentStep.allowTinkerDropdown &&
-      !currentStep.isSourcesCard &&
-      !currentStep.isThemeFinale ? (
+      !currentStep.isSourcesCard ? (
         <>
           <div
             className="absolute top-0 left-0 right-0 bg-slate-950/28 pointer-events-auto transition-all duration-200"
@@ -994,7 +862,7 @@ export default function OnboardingSpotlight({
         <div className="absolute inset-0 bg-slate-950/35 backdrop-blur-[1.5px] pointer-events-auto" />
       ) : null}
 
-      {/* High-Contrast M1 Mascot Ribbon Card */}
+      {/* Soft Neumorphic Coachmark Card */}
       <div
         className={`absolute inset-x-3 flex justify-center pointer-events-none transition-all duration-200 ${
           currentStep.allowAllClicks
@@ -1003,136 +871,60 @@ export default function OnboardingSpotlight({
               ? "top-1/2 -translate-y-1/2"
               : placeCoachAbove
                 ? "top-5"
-                : "bottom-[82px]"
+                : "bottom-[86px]"
         }`}
       >
         <div
           data-testid="m1-coach-card"
-          className="pointer-events-auto relative w-full max-w-[400px] rounded-2xl bg-white text-[#0F172A] px-4 pt-3.5 pb-3 shadow-[0_14px_34px_rgba(15,23,42,0.24)] border-2 border-[#004730] flex flex-col gap-2.5 animate-pop-up max-h-[82vh] overflow-visible"
+          className="pointer-events-auto relative w-full max-w-[392px] rounded-[26px] bg-[var(--zw-bg)] neo-raised text-foreground px-4 pt-3.5 pb-3.5 flex flex-col gap-2.5 animate-pop-up max-h-[82vh] overflow-visible"
         >
           {/* Peeking Orange CincAI Mascot Pot */}
-          <div className="absolute -top-4 left-3.5 w-10 h-10 rounded-xl bg-[#EA580C] border-2 border-white shadow-md overflow-hidden p-0.5">
+          <div className="absolute -top-4 left-4 w-10 h-10 rounded-2xl bg-[#EA580C] neo-raised-sm overflow-hidden p-0.5">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src="/icons/icon-192.png"
               alt="CincAI Mascot"
-              className="w-full h-full object-cover rounded-[8px]"
+              className="w-full h-full object-cover rounded-[12px]"
             />
           </div>
 
-          {/* Header Bar: Black CincAI Guide Pill + Exit */}
+          {/* Header Bar: Emerald Step Pill + Skip */}
           <div className="flex items-center justify-between gap-2 pl-12">
             <span
               data-testid="m1-guide-label"
-              className="px-2.5 py-0.5 rounded-full bg-emerald-100 text-[#0F172A] text-[10px] font-black uppercase tracking-wide"
+              className="px-2.5 py-0.5 rounded-full bg-[#004730] text-white text-[10px] font-black tracking-wide"
             >
-              CincAI Guide · {stepIdx + 1}/{activeSteps.length}
+              {stepIdx + 1} / {activeSteps.length} · {currentStep.tag}
             </span>
             <button
               onClick={() => onComplete()}
-              className="text-[11px] font-bold text-[#475569] hover:text-black cursor-pointer"
+              className="text-[11px] font-bold text-muted hover:text-foreground cursor-pointer"
               type="button"
             >
               Exit
             </button>
           </div>
 
-          {/* Crisp Black Title & Informative Body */}
+          {/* Clean Title & Short Body */}
           <div className="space-y-1">
-            <h3 className="text-[14px] font-black text-[#0F172A] leading-tight">
+            <h3 className="text-[14.5px] font-black text-foreground leading-tight">
               {currentStep.title}
             </h3>
-            <p className="text-[12px] font-medium text-[#1E293B] leading-snug">
+            <p className="text-[12px] font-medium text-foreground/80 leading-snug">
               {currentStep.text}
             </p>
           </div>
 
-          {/* Fun Fact Callout */}
-          {currentStep.funFact && (
-            <div className="rounded-xl bg-emerald-50 border border-emerald-300 px-2.5 py-1.5 text-[11px] font-bold text-[#0F172A]">
-              {currentStep.funFact}
-            </div>
-          )}
-
-          {/* 4 Colored Stat Squares Legend */}
-          {currentStep.isStatLegend && (
-            <div className="grid grid-cols-2 gap-1.5 text-white">
-              <div className="rounded-xl bg-[#EA580C] px-2.5 py-2 flex items-center gap-2">
-                <span className="text-sm font-black">8</span>
-                <span className="text-[10.5px] font-extrabold leading-tight">Ingr. Needed</span>
-              </div>
-              <div className="rounded-xl bg-[#004730] px-2.5 py-2 flex items-center gap-2">
-                <span className="text-sm font-black">20m</span>
-                <span className="text-[10.5px] font-extrabold leading-tight">Est. Time</span>
-              </div>
-              <div className="rounded-xl bg-[#1D4ED8] px-2.5 py-2 flex items-center gap-2">
-                <span className="text-sm font-black">90</span>
-                <span className="text-[10.5px] font-extrabold leading-tight">Cook Score (Fuzzy)</span>
-              </div>
-              <div className="rounded-xl bg-[#0F766E] px-2.5 py-2 flex items-center gap-2">
-                <span className="text-sm font-black">100</span>
-                <span className="text-[10.5px] font-extrabold leading-tight">% Ready</span>
-              </div>
-            </div>
-          )}
-
-          {/* 100% Real Local Malaysian Sources */}
-          {currentStep.isSourcesCard && (
-            <div className="rounded-xl bg-slate-50 border border-slate-200 p-2.5 flex flex-col gap-1.5 max-h-40 overflow-y-auto no-scrollbar">
-              <span className="text-[10px] font-black text-[#0F172A] uppercase">
-                Trusted Malaysian Creators (250 Recipes · 0% AI)
-              </span>
-              <div className="flex flex-wrap gap-1">
-                {RECIPE_SOURCES.map((s) => (
-                  <span
-                    key={s.name}
-                    className="px-2 py-0.5 rounded-lg bg-white text-[10.5px] font-bold text-[#0F172A] border border-slate-200"
-                  >
-                    {s.name} <span className="text-[#006948]">({s.count})</span>
-                  </span>
-                ))}
-              </div>
-            </div>
-          )}
-
-          {/* Live Theme Picker Finale */}
+          {/* Clean Finale Note */}
           {currentStep.isThemeFinale && (
-            <div className="flex flex-col gap-2">
-              <div className="grid grid-cols-2 gap-1.5">
-                {THEME_OPTIONS.map((t) => (
-                  <button
-                    key={t.id}
-                    onClick={() => onSelectTheme(t.id)}
-                    className={`p-2 rounded-xl text-left flex items-center gap-2 cursor-pointer transition-all border ${
-                      themeId === t.id
-                        ? "bg-[#004730] text-white border-[#004730] shadow-sm"
-                        : "bg-slate-50 text-[#0F172A] border-slate-200 hover:border-[#004730]"
-                    }`}
-                    type="button"
-                  >
-                    <span
-                      className="w-5 h-5 rounded-full border border-white/80 shrink-0 shadow-xs"
-                      style={{ backgroundColor: t.swatches[0] }}
-                    />
-                    <span className="text-[11px] font-extrabold truncate">{t.name}</span>
-                  </button>
-                ))}
-              </div>
-              <label className="flex items-center gap-2 px-2.5 py-1.5 rounded-xl bg-slate-100 cursor-pointer text-[11px] font-semibold text-[#0F172A]">
-                <input
-                  type="checkbox"
-                  checked={clearDemoOnFinish}
-                  onChange={(e) => setClearDemoOnFinish(e.target.checked)}
-                  className="accent-[#004730] w-3.5 h-3.5"
-                />
-                <span>Clear demo items so I start fresh</span>
-              </label>
+            <div className="px-3 py-2 rounded-2xl neo-sunken text-[10.5px] font-semibold text-foreground/80">
+              Your real pantry &amp; grocery list will be restored automatically when you finish.
             </div>
           )}
 
           {/* Progress Bar + Action Controls */}
-          <div className="flex flex-col gap-2 pt-1.5 border-t border-slate-200">
-            <div className="w-full h-1.5 rounded-full bg-slate-200 overflow-hidden">
+          <div className="flex flex-col gap-2.5 pt-1">
+            <div className="w-full h-1.5 rounded-full neo-sunken overflow-hidden">
               <div
                 className="h-full bg-[#004730] rounded-full transition-all duration-300 ease-out"
                 style={{ width: `${progressPct}%` }}
@@ -1151,26 +943,6 @@ export default function OnboardingSpotlight({
                     🍌 Try Demo Banana
                   </button>
                 )}
-                {currentStep.helperAction === "demo-dish" && selectedFlow !== "know-craving" && (
-                  <button
-                    data-testid="onboarding-stock-demo-dish-btn"
-                    onClick={onStockDemoDish}
-                    className="px-3 py-1.5 rounded-xl bg-[#EA580C] text-white text-[11px] font-black shadow-sm active:scale-95 cursor-pointer"
-                    type="button"
-                  >
-                    ✨ Stock Demo Dish
-                  </button>
-                )}
-                {currentStep.helperAction === "demo-grocery" && (
-                  <button
-                    data-testid="onboarding-demo-grocery-btn"
-                    onClick={onAddDemoGroceryItem}
-                    className="px-3 py-1.5 rounded-xl bg-[#EA580C] text-white text-[11px] font-black shadow-sm active:scale-95 cursor-pointer"
-                    type="button"
-                  >
-                    🧄 Quick Demo Garlic
-                  </button>
-                )}
                 {currentStep.waitForClick && !currentStep.helperAction && (
                   <span className="text-[11px] font-extrabold text-[#004730] animate-pulse">
                     👆 Tap the glowing button!
@@ -1181,21 +953,12 @@ export default function OnboardingSpotlight({
               <div className="flex items-center gap-1.5 shrink-0">
                 <button
                   onClick={handlePrev}
-                  className="px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-[11px] font-bold text-[#0F172A] cursor-pointer"
+                  className="px-3 py-1.5 rounded-xl neo-raised-sm text-[11px] font-bold text-foreground active:scale-95 cursor-pointer"
                   type="button"
                 >
                   Back
                 </button>
-                {currentStep.waitForClick ? (
-                  <button
-                    data-testid="onboarding-next-btn"
-                    onClick={handleNext}
-                    className="px-2 py-1.5 rounded-xl text-[10.5px] font-bold text-slate-500 hover:text-black cursor-pointer"
-                    type="button"
-                  >
-                    Skip step
-                  </button>
-                ) : (
+                {!currentStep.waitForClick && (
                   <button
                     data-testid="onboarding-next-btn"
                     onClick={handleNext}

@@ -47,6 +47,108 @@
   --foreground: var(--zw-fg);
 }
 
+[data-zw-theme="kopitiam-latte"] {
+  --zw-bg: #E5D3BE;
+  --zw-bg-bar: rgba(229, 211, 190, 0.96);
+  --zw-sunken: #D8C1A7;
+  --zw-fg: #2A180D;
+  --zw-primary: #4A2C18;
+  --zw-primary-soft: #6F4326;
+  --zw-accent: #C2410C;
+  --zw-shadow-dark: rgba(132, 102, 72, 0.56);
+  --zw-shadow-light: rgba(255, 246, 234, 0.85);
+  --background: var(--zw-bg);
+  --foreground: var(--zw-fg);
+}
+
+[data-zw-theme="bandung-rose"] {
+  --zw-bg: #F6D0DC;
+  --zw-bg-bar: rgba(246, 208, 220, 0.96);
+  --zw-sunken: #EBBCC9;
+  --zw-fg: #3B0D1D;
+  --zw-primary: #9F1239;
+  --zw-primary-soft: #BE123C;
+  --zw-accent: #DB2777;
+  --zw-shadow-dark: rgba(176, 112, 134, 0.52);
+  --zw-shadow-light: rgba(255, 244, 248, 0.86);
+  --background: var(--zw-bg);
+  --foreground: var(--zw-fg);
+}
+
+[data-zw-theme="nyonya-ceramic"] {
+  --zw-bg: #D4E4F7;
+  --zw-bg-bar: rgba(212, 228, 247, 0.96);
+  --zw-sunken: #C2D7F0;
+  --zw-fg: #13224A;
+  --zw-primary: #1D4ED8;
+  --zw-primary-soft: #2563EB;
+  --zw-accent: #0F766E;
+  --zw-shadow-dark: rgba(108, 138, 180, 0.54);
+  --zw-shadow-light: rgba(246, 251, 255, 0.88);
+  --background: var(--zw-bg);
+  --foreground: var(--zw-fg);
+}
+
+[data-zw-theme="sambal-terracotta"] {
+  --zw-bg: #F2D2C2;
+  --zw-bg-bar: rgba(242, 210, 194, 0.96);
+  --zw-sunken: #E6BEA9;
+  --zw-fg: #361309;
+  --zw-primary: #B91C1C;
+  --zw-primary-soft: #DC2626;
+  --zw-accent: #D97706;
+  --zw-shadow-dark: rgba(168, 114, 88, 0.54);
+  --zw-shadow-light: rgba(255, 245, 238, 0.86);
+  --background: var(--zw-bg);
+  --foreground: var(--zw-fg);
+}
+
+/* Bold Theme-Wide Primary & Accent Remapping for the 4 Malaysian Culinary Themes */
+:is(
+  [data-zw-theme="kopitiam-latte"],
+  [data-zw-theme="bandung-rose"],
+  [data-zw-theme="nyonya-ceramic"],
+  [data-zw-theme="sambal-terracotta"]
+) .bg-\[\#004730\] {
+  background-color: var(--zw-primary) !important;
+}
+
+:is(
+  [data-zw-theme="kopitiam-latte"],
+  [data-zw-theme="bandung-rose"],
+  [data-zw-theme="nyonya-ceramic"],
+  [data-zw-theme="sambal-terracotta"]
+) .text-\[\#004730\] {
+  color: var(--zw-primary) !important;
+}
+
+:is(
+  [data-zw-theme="kopitiam-latte"],
+  [data-zw-theme="bandung-rose"],
+  [data-zw-theme="nyonya-ceramic"],
+  [data-zw-theme="sambal-terracotta"]
+) .text-\[\#006948\] {
+  color: var(--zw-primary-soft) !important;
+}
+
+:is(
+  [data-zw-theme="kopitiam-latte"],
+  [data-zw-theme="bandung-rose"],
+  [data-zw-theme="nyonya-ceramic"],
+  [data-zw-theme="sambal-terracotta"]
+) .ring-\[\#004730\] {
+  --tw-ring-color: var(--zw-primary) !important;
+}
+
+:is(
+  [data-zw-theme="kopitiam-latte"],
+  [data-zw-theme="bandung-rose"],
+  [data-zw-theme="nyonya-ceramic"],
+  [data-zw-theme="sambal-terracotta"]
+) .border-\[\#004730\] {
+  border-color: var(--zw-primary) !important;
+}
+
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
