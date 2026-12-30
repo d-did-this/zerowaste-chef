@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { THEME_OPTIONS, ThemeId } from "@/utils/themeStorage";
 import { isSfxEnabled, playSfx, setSfxEnabled } from "@/utils/soundEffects";
 
@@ -91,6 +91,22 @@ export default function SettingsView({
   const [openFaq, setOpenFaq] = useState<number | null>(null);
   const [showSources, setShowSources] = useState<boolean>(false);
   const [confirmReset, setConfirmReset] = useState<"pantry" | "grocery" | null>(null);
+  const [visitorCount, setVisitorCount] = useState<number | null>(null);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const alreadyCounted = sessionStorage.getItem("cincai_visit_counted") === "1";
+    const method = alreadyCounted ? "GET" : "POST";
+    fetch("/api/visitors", { method })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data: { count?: number | null } | null) => {
+        if (data && typeof data.count === "number") {
+          setVisitorCount(data.count);
+          if (!alreadyCounted) sessionStorage.setItem("cincai_visit_counted", "1");
+        }
+      })
+      .catch(() => {});
+  }, []);
 
   const toggleSfx = () => {
     const next = !sfxOn;
@@ -138,6 +154,15 @@ export default function SettingsView({
           </div>
         </div>
         <div className="flex items-center gap-1.5">
+          {visitorCount !== null && (
+            <span
+              className="px-2.5 py-1 rounded-full neo-sunken text-[9.5px] font-black text-[#0D9488] inline-flex items-center gap-1"
+              title="Total App Visitors"
+            >
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+              {visitorCount.toLocaleString()} Visits
+            </span>
+          )}
           <span className="px-2.5 py-1 rounded-full neo-sunken text-[9.5px] font-black text-[#004730]">
             {pantryCount} Pantry
           </span>
