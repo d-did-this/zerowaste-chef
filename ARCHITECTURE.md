@@ -40,3 +40,8 @@ ZeroWaste Chef is a pure soft neumorphic smart AI pantry, kitchen scanner, and m
   3. `mealFlowStep === "recipes"`: Bidirectional Recipe Engine (`RecipeMatchesView.tsx`) + Interactive Cooking Modal (`RecipeDetailModal.tsx`).
 - **Bottom Navigation Constraint**: During `activeTab === "cook-now"`, the bottom 4-tab bar is conditionally hidden (`{activeTab !== "cook-now" && ...}`) so that the view's primary green action button sits cleanly at the bottom, matching the exact prototype height without squishing content.
 - **Canonical Appliances Contract**: 8 appliances (`microwave`, `blender`, `rice_cooker`, `pot`, `air_fryer`, `stove`, `wok`, `oven`) mapped to `kitchen-appliances.jpg` (aspect ratio 928 / 1152) with exact SVG polygon coordinates, floating pill positions, and strict `applianceGroups` compatibility filtering.
+
+## Published Deliverables & Links (UTeM BAXU3923 Workshop 2 — Group 23)
+- **Live Web App (PWA)**: https://cincai.vercel.app
+- **Launch Commercial (Landscape, 2:11, 60fps)**: https://youtu.be/KkVtkh2cWpI
+- **YouTube Shorts (Vertical 9:16, 0:55, 60fps)**: https://youtube.com/shorts/vS5kk-kMlrg

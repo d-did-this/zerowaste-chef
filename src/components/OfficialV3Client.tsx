@@ -84,7 +84,13 @@ const DEMO_TESTER_IMAGES = [
   { url: "/benchmark/v3/potato.jpg", label: "Potato" },
 ];
 
-export default function OfficialV3Client({ demoMode = false }: { demoMode?: boolean }) {
+export default function OfficialV3Client({
+  demoMode = false,
+  tier3PrimaryProvider = "gemini",
+}: {
+  demoMode?: boolean;
+  tier3PrimaryProvider?: "gemini" | "groq";
+}) {
   const demoScanIdxRef = useRef<number>(0);
   const [activeTab, setActiveTab] = useState<"scanner" | "pantry" | "cook-now" | "grocery">("pantry");
   const activeTabIndex = TAB_ORDER.indexOf(activeTab);
@@ -1131,15 +1137,19 @@ export default function OfficialV3Client({ demoMode = false }: { demoMode?: bool
       cnnResult ? `Low ${topConfidence}%` : "No match"
     );
     setScanProgress(76);
-    setScanStatusStep("T3 · Escalating to Gemini Vision...");
-    updateTrace("gemini", "running", "Cloud...");
+    setScanStatusStep(
+      tier3PrimaryProvider === "groq"
+        ? "T3 · Escalating to Groq Vision..."
+        : "T3 · Escalating to Gemini Vision..."
+    );
+    updateTrace("gemini", "running", tier3PrimaryProvider === "groq" ? "Groq..." : "Cloud...");
     await yieldPaint();
 
     try {
       const res = await fetch("/api/classify", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ image: previewDataUrl }),
+        body: JSON.stringify({ image: previewDataUrl, provider: tier3PrimaryProvider }),
       });
 
       const json = await res.json().catch(() => null);
@@ -1321,7 +1331,10 @@ export default function OfficialV3Client({ demoMode = false }: { demoMode?: bool
       const res = await fetch("/api/classify", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ image: previewDataUrl }),
+        body: JSON.stringify({
+          image: previewDataUrl,
+          provider: forceGemini ? "gemini" : tier3PrimaryProvider,
+        }),
       });
       const json = await res.json().catch(() => null);
       if (res.ok && json?.data) {
@@ -1652,7 +1665,7 @@ export default function OfficialV3Client({ demoMode = false }: { demoMode?: bool
       const res = await fetch("/api/classify", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ image: capturedPhotoUrl }),
+        body: JSON.stringify({ image: capturedPhotoUrl, provider: "gemini" }),
       });
       const json = await res.json().catch(() => null);
       if (res.ok && json) {
