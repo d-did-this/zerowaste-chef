@@ -10,8 +10,8 @@ const CANDIDATE_MODELS = [
 
 // Fast Groq Vision models (OpenAI-compatible)
 const GROQ_VISION_MODELS = [
-  "meta-llama/llama-4-scout-17b-16e-instruct",
-  "llama-3.2-11b-vision-preview",
+  "qwen/qwen3.8-27b",
+  "meta-llama/llama-4-maverick-17b-128e-instruct",
 ];
 
 export async function POST(req: NextRequest) {
