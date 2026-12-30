@@ -1,5 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
+import { Analytics } from "@vercel/analytics/next";
+import { SpeedInsights } from "@vercel/speed-insights/next";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -86,6 +88,8 @@ export default function RootLayout({
       </head>
       <body className="min-h-full flex flex-col bg-[#E0E5EC] text-[#3D4852] select-none font-['Plus_Jakarta_Sans',sans-serif]">
         {children}
+        <Analytics />
+        <SpeedInsights />
       </body>
     </html>
   );
