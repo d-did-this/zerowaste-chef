@@ -112,6 +112,7 @@ export default function RecipeDetailModal({
   const [activeSubTab, setActiveSubTab] = useState<"ingredients" | "steps">("ingredients");
   const [hasSwitchedSubTab, setHasSwitchedSubTab] = useState<boolean>(false);
   const [currentStepIdx, setCurrentStepIdx] = useState<number>(0);
+  const [showAllSteps, setShowAllSteps] = useState<boolean>(false);
   const [showFinishPrompt, setShowFinishPrompt] = useState<boolean>(false);
 
   const switchSubTab = (tab: "ingredients" | "steps") => {
@@ -248,12 +249,14 @@ export default function RecipeDetailModal({
       items: flyItems,
       badgeText: `+${badgeCount}`,
       badgeTone: "orange",
-      staggerMs: 175,
-      durationMs: 1350,
+      staggerMs: 140,
+      durationMs: 1150,
       onDockImpact: () => {
         onGroceryUpdated(result.addedCount, recipe.name);
       },
     });
+    // Slide modal away so the user clearly sees the chips fly into the Grocery tab!
+    requestClose();
   };
 
   const closeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -456,8 +459,8 @@ export default function RecipeDetailModal({
                   <div className="rounded-2xl bg-[var(--zw-bg)] neo-raised divide-y divide-black/5 overflow-hidden">
                     {haveIngredients.map((item, idx) => (
                       <div key={`have-${idx}`} className="px-3.5 py-2.5 flex items-center justify-between gap-2.5">
-                        <div className="flex items-start gap-2.5 min-w-0">
-                          <span className="material-symbols-outlined text-[16px] text-[#006948] shrink-0 mt-0.5">
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <span className="material-symbols-outlined text-[18px] leading-none text-[#006948] shrink-0">
                             check_circle
                           </span>
                           <div className="flex flex-col min-w-0">
@@ -471,7 +474,7 @@ export default function RecipeDetailModal({
                             </span>
                           </div>
                         </div>
-                        <span className="text-[10.5px] font-bold text-[#006948] shrink-0">
+                        <span className="px-2 py-0.5 rounded-full bg-emerald-500/12 text-[#004730] text-[10px] font-extrabold shrink-0">
                           {item.matchedPantryItem?.quantity} {item.matchedPantryItem?.unit}
                         </span>
                       </div>
@@ -482,39 +485,44 @@ export default function RecipeDetailModal({
 
               {/* Organized Section 2: Need to Buy */}
               {missingIngredients.length > 0 && (
-                <section className="flex flex-col gap-1.5">
+                <section className="flex flex-col gap-2">
                   <div className="flex items-center justify-between px-1">
-                    <span className="text-[10px] font-extrabold uppercase tracking-wider text-amber-800">
-                      Need to Buy ({missingIngredients.length})
+                    <span className="text-[10px] font-extrabold uppercase tracking-wider text-[#9A3412]">
+                      Need to Buy
+                    </span>
+                    <span className="px-2 py-0.5 rounded-full bg-orange-500/15 text-[#EA580C] text-[9.5px] font-black">
+                      {missingIngredients.length} items
                     </span>
                   </div>
-                  <div className="rounded-2xl bg-[var(--zw-bg)] neo-raised divide-y divide-black/5 overflow-hidden">
+                  <div className="flex flex-col gap-2">
                     {missingIngredients.map((item, idx) => (
                       <div
                         key={`miss-${idx}`}
                         ref={(el) => {
                           missingRowRefs.current[idx] = el;
                         }}
-                        className="px-3.5 py-2.5 flex flex-col gap-1"
+                        className="rounded-2xl bg-[var(--zw-bg)] neo-raised-sm border-l-3 border-[#EA580C]/70 px-3 py-2.5 flex flex-col gap-1.5"
                       >
-                        <div className="flex items-start gap-2.5 min-w-0">
-                          <span className="material-symbols-outlined text-[16px] text-amber-600 shrink-0 mt-0.5">
-                            radio_button_unchecked
-                          </span>
-                          <div className="flex flex-col min-w-0">
-                            {item.sectionTag && (
-                              <span className="text-[9px] font-extrabold uppercase tracking-wider text-[#004730]">
-                                {item.sectionTag}
-                              </span>
-                            )}
-                            <span className="text-[12px] font-semibold text-[#1E293B] leading-snug">
-                              {item.raw.replace(/^\*\*[^*]+\*\*\s*/, "")}
+                        <div className="flex items-center justify-between gap-2 min-w-0">
+                          <div className="flex items-center gap-2.5 min-w-0">
+                            <span className="w-4 h-4 rounded-full bg-orange-500/15 text-[#EA580C] flex items-center justify-center shrink-0">
+                              <span className="w-1.5 h-1.5 rounded-full bg-[#EA580C]" />
                             </span>
+                            <div className="flex flex-col min-w-0">
+                              {item.sectionTag && (
+                                <span className="text-[8.5px] font-extrabold uppercase tracking-wider text-[#006948]">
+                                  {item.sectionTag}
+                                </span>
+                              )}
+                              <span className="text-[12px] font-semibold text-[#111315] leading-snug">
+                                {item.raw.replace(/^\*\*[^*]+\*\*\s*/, "")}
+                              </span>
+                            </div>
                           </div>
                         </div>
                         {item.substitutionHint && (
-                          <div className="ml-6.5 text-[10px] font-semibold text-[#004730]/80 flex items-center gap-1">
-                            <span className="material-symbols-outlined text-xs">swap_horiz</span>
+                          <div className="ml-6 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-emerald-500/10 text-[10px] font-bold text-[#004730] w-fit">
+                            <span className="material-symbols-outlined text-xs text-[#006948]">swap_horiz</span>
                             <span>{item.substitutionHint}</span>
                           </div>
                         )}
@@ -589,30 +597,22 @@ export default function RecipeDetailModal({
                   </div>
 
                   <button
-                    onClick={toggleCurrentStepDone}
+                    onClick={() => setShowAllSteps((prev) => !prev)}
                     className={`px-3 py-1.5 rounded-xl text-[10.5px] font-extrabold flex items-center gap-1 cursor-pointer transition-all ${
-                      completedSteps[currentStepIdx]
-                        ? "bg-[#006948] text-white shadow-xs"
-                        : "neo-button text-[#475569]"
+                      showAllSteps
+                        ? "bg-[#004730] text-white shadow-xs"
+                        : "neo-raised-sm text-[#004730]"
                     }`}
                     type="button"
                   >
                     <span className="material-symbols-outlined text-xs">
-                      {completedSteps[currentStepIdx] ? "check_circle" : "check"}
+                      {showAllSteps ? "view_carousel" : "format_list_numbered"}
                     </span>
-                    <span>{completedSteps[currentStepIdx] ? "Done" : "Mark Done"}</span>
+                    <span>{showAllSteps ? "Step View" : "All Steps"}</span>
                   </button>
                 </div>
 
-                {/* Sleek Cooking Progress Bar */}
-                <div className="w-full h-2 rounded-full neo-sunken overflow-hidden">
-                  <div
-                    className="h-full rounded-full bg-gradient-to-r from-[#006948] to-[#34D399] transition-all duration-300"
-                    style={{ width: `${Math.round(((currentStepIdx + 1) / Math.max(steps.length, 1)) * 100)}%` }}
-                  />
-                </div>
-
-                {/* Quick Jump Step Pills */}
+                {/* Clean Numbered Step Pills (Green = Done, Orange = Current) */}
                 <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5">
                   {steps.map((_, idx) => {
                     const isCurrent = idx === currentStepIdx;
@@ -620,39 +620,93 @@ export default function RecipeDetailModal({
                     return (
                       <button
                         key={idx}
-                        onClick={() => goToStep(idx)}
+                        onClick={() => {
+                          setShowAllSteps(false);
+                          goToStep(idx);
+                        }}
                         type="button"
                         aria-label={`Go to Step ${idx + 1}`}
-                        className={`h-6 min-w-[24px] px-1.5 rounded-full text-[10px] font-extrabold transition-all cursor-pointer shrink-0 ${
+                        className={`h-6 min-w-[24px] px-1.5 rounded-full text-[10px] font-extrabold transition-all cursor-pointer shrink-0 flex items-center justify-center gap-0.5 ${
                           isCurrent
-                            ? "bg-[#004730] text-white px-3 shadow-xs"
+                            ? "bg-[#EA580C] text-white px-3 shadow-xs"
                             : isDone
-                            ? "bg-emerald-200/80 text-[#004730]"
+                            ? "bg-[#006948] text-white shadow-xs"
                             : "neo-sunken text-[#64748B]"
                         }`}
                       >
-                        {idx + 1}
+                        {isDone && !isCurrent && (
+                          <span className="material-symbols-outlined text-[11px] leading-none">check</span>
+                        )}
+                        <span>{idx + 1}</span>
                       </button>
                     );
                   })}
                 </div>
               </div>
 
-              {/* Focused Single-Step Card with Directional Next/Prev Slide */}
+              {/* Full Recipe All-Steps List View OR Focused Single-Step Card */}
+              {showAllSteps ? (
+                <div className="flex-1 overflow-y-auto no-scrollbar flex flex-col gap-2.5 py-1">
+                  {steps.map((stepTxt, idx) => {
+                    const isCurrent = idx === currentStepIdx;
+                    const isDone = Boolean(completedSteps[idx]);
+                    return (
+                      <button
+                        key={`all-step-${idx}`}
+                        type="button"
+                        onClick={() => {
+                          setShowAllSteps(false);
+                          goToStep(idx);
+                        }}
+                        className={`w-full rounded-2xl p-3.5 text-left flex items-start gap-3 transition-all cursor-pointer ${
+                          isCurrent
+                            ? "neo-raised border-l-4 border-[#EA580C]"
+                            : isDone
+                            ? "neo-sunken opacity-80"
+                            : "neo-raised-sm"
+                        }`}
+                      >
+                        <span
+                          className={`w-6 h-6 rounded-full text-[10.5px] font-black flex items-center justify-center shrink-0 mt-0.5 ${
+                            isCurrent
+                              ? "bg-[#EA580C] text-white"
+                              : isDone
+                              ? "bg-[#006948] text-white"
+                              : "neo-sunken text-[#64748B]"
+                          }`}
+                        >
+                          {isDone ? "✓" : idx + 1}
+                        </span>
+                        <p className="text-[12.5px] leading-relaxed font-semibold text-[#111315] flex-1">
+                          {highlightStepMeasurements(stepTxt)}
+                        </p>
+                      </button>
+                    );
+                  })}
+                </div>
+              ) : (
               <div className="flex-1 flex flex-col justify-center gap-3 my-auto">
                 <article
                   key={`step-card-${currentStepIdx}`}
-                  className={`rounded-3xl p-5 bg-[var(--zw-bg)] neo-raised relative overflow-hidden flex flex-col gap-3.5 ${
+                  className={`rounded-3xl p-5 bg-[var(--zw-bg)] neo-raised border-t-4 border-[#006948] relative overflow-hidden flex flex-col gap-3.5 ${
                     stepDirection === "next" ? "animate-step-next" : "animate-step-prev"
                   }`}
                 >
-                  {/* Subtle Top Header: Contextual Action Badge + Translucent Watermark Numeral */}
+                  {/* Colored Top Header: Vibrant Stage Pill + Watermark Numeral */}
                   <div className="flex items-center justify-between gap-2">
-                    <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full neo-sunken">
-                      <span className="material-symbols-outlined text-[14px] text-[#004730]">
+                    <div
+                      className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-white shadow-xs ${
+                        /cook|fry|simmer|boil|roast|bake|steam|stir/i.test(stepAction.label)
+                          ? "bg-[#EA580C]"
+                          : /serve|plate|garnish/i.test(stepAction.label)
+                          ? "bg-amber-600"
+                          : "bg-[#006948]"
+                      }`}
+                    >
+                      <span className="material-symbols-outlined text-[14px]">
                         {stepAction.icon}
                       </span>
-                      <span className="text-[10.5px] font-extrabold text-[#004730] tracking-tight">
+                      <span className="text-[10.5px] font-extrabold tracking-tight">
                         {stepAction.label}
                       </span>
                     </div>
@@ -687,13 +741,13 @@ export default function RecipeDetailModal({
                     <div className="pt-2.5 border-t border-black/5 flex flex-col gap-2">
                       {stepIngredients.length > 0 && (
                         <div className="flex items-center gap-1.5 flex-wrap">
-                          <span className="text-[9.5px] font-bold text-[#64748B] mr-0.5">
+                          <span className="text-[9.5px] font-extrabold text-[#006948] mr-0.5">
                             In this step:
                           </span>
                           {stepIngredients.map((ing) => (
                             <span
                               key={ing}
-                              className="px-2 py-0.5 rounded-full neo-sunken text-[9.5px] font-bold text-[#334155]"
+                              className="px-2.5 py-0.5 rounded-full bg-emerald-500/12 text-[#004730] text-[10px] font-extrabold"
                             >
                               {ing}
                             </span>
@@ -703,15 +757,15 @@ export default function RecipeDetailModal({
 
                       {(stepTools.appliances.length > 0 || stepTools.optionalTools.length > 0) && (
                         <div className="flex items-center gap-1.5 flex-wrap">
-                          <span className="text-[9.5px] font-bold text-[#64748B] mr-0.5">
+                          <span className="text-[9.5px] font-extrabold text-[#EA580C] mr-0.5">
                             Using:
                           </span>
                           {stepTools.appliances.map((appKey) => (
                             <span
                               key={appKey}
-                              className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[rgba(0,71,48,0.08)] text-[9.5px] font-bold text-[#004730]"
+                              className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-orange-500/12 text-[#9A3412] text-[10px] font-extrabold"
                             >
-                              <span className="material-symbols-outlined text-[11px]">
+                              <span className="material-symbols-outlined text-[12px] text-[#EA580C]">
                                 {STEP_APPLIANCE_ICONS[appKey] || "skillet"}
                               </span>
                               <span>{CANONICAL_APPLIANCE_LABELS[appKey] || appKey}</span>
@@ -720,7 +774,7 @@ export default function RecipeDetailModal({
                           {stepTools.optionalTools.map((tool) => (
                             <span
                               key={tool}
-                              className="px-2 py-0.5 rounded-full neo-sunken text-[9.5px] font-semibold text-[#475569]"
+                              className="px-2.5 py-0.5 rounded-full bg-amber-500/12 text-amber-900 text-[10px] font-bold"
                             >
                               {tool}
                             </span>
@@ -731,22 +785,22 @@ export default function RecipeDetailModal({
                   )}
                 </article>
 
-                {/* Up Next Preview Card (fills empty space usefully!) */}
+                {/* Up Next Preview Card (auto-marks current step done!) */}
                 {currentStepIdx < steps.length - 1 && (
                   <button
                     type="button"
-                    onClick={() => goToStep(currentStepIdx + 1)}
-                    className="w-full rounded-2xl neo-sunken px-4 py-3 text-left flex items-center justify-between gap-2.5 cursor-pointer hover:opacity-90 transition-opacity"
+                    onClick={handleNextStep}
+                    className="w-full rounded-2xl neo-raised-sm border-l-4 border-[#EA580C] px-4 py-3 text-left flex items-center justify-between gap-2.5 cursor-pointer active:scale-[0.99] transition-all"
                   >
                     <div className="min-w-0 flex-1">
-                      <span className="text-[9.5px] font-black uppercase tracking-wider text-[#006948]">
+                      <span className="text-[9.5px] font-black uppercase tracking-wider text-[#EA580C]">
                         Up Next · Step {currentStepIdx + 2}
                       </span>
-                      <p className="text-[11.5px] font-semibold text-muted truncate mt-0.5">
+                      <p className="text-[11.5px] font-semibold text-foreground/80 truncate mt-0.5">
                         {steps[currentStepIdx + 1]}
                       </p>
                     </div>
-                    <span className="material-symbols-outlined text-base text-[#006948] shrink-0">
+                    <span className="material-symbols-outlined text-base text-[#EA580C] shrink-0">
                       arrow_forward
                     </span>
                   </button>
@@ -829,6 +883,7 @@ export default function RecipeDetailModal({
                   </div>
                 )}
               </div>
+              )}
             </div>
           )}
         </div>

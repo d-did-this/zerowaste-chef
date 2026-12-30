@@ -83,6 +83,18 @@ function RecipeMatchesView({
   const [activeFilter, setActiveFilter] = useState<string>("all");
   const [sortBy, setSortBy] = useState<SortOption>("pantry");
   const [visibleCount, setVisibleCount] = useState<number>(PAGE_SIZE);
+  const [dismissedPantryBanner, setDismissedPantryBanner] = useState<boolean>(false);
+
+  const pantrySig = useMemo(
+    () => pantryItems.map((p) => `${p.id}:${p.quantity}`).sort().join("|"),
+    [pantryItems]
+  );
+  const initialPantrySigRef = useRef<string>(pantrySig);
+  const isPantryOutdated = pantrySig !== initialPantrySigRef.current && !dismissedPantryBanner;
+
+  useEffect(() => {
+    setDismissedPantryBanner(false);
+  }, [pantrySig]);
   const [isFilterOpen, setIsFilterOpen] = useState<boolean>(false);
   const filterMenuRef = useRef<HTMLDivElement | null>(null);
 
@@ -245,7 +257,7 @@ function RecipeMatchesView({
       ? "Sorted by least appliances"
       : engineMode === "ingredients-to-meals"
       ? "Recipes you can cook right now using what's in your pantry"
-      : "Browse all 250+ local Malaysian dishes & see what's missing";
+      : "Browse what you like & shop what you're missing easily!";
 
   const renderSearchBar = (placement: "top-craving" | "list-filter") => (
     <div
@@ -352,6 +364,58 @@ function RecipeMatchesView({
           }
         }}
       >
+        {/* Smart Pantry-Updated Banner with Ringing Bell */}
+        {isPantryOutdated && (
+          <div className="rounded-2xl bg-orange-50/95 border-2 border-[#EA580C]/55 shadow-md px-3 py-2.5 flex items-center justify-between gap-2 shrink-0 animate-pop-up">
+            <style>{`
+              @keyframes bellRing {
+                0%, 60%, 100% { transform: rotate(0deg); }
+                10% { transform: rotate(18deg); }
+                20% { transform: rotate(-16deg); }
+                30% { transform: rotate(14deg); }
+                40% { transform: rotate(-10deg); }
+                50% { transform: rotate(6deg); }
+              }
+              .anim-bell-ring { transform-origin: top center; animation: bellRing 1.5s ease-in-out infinite; }
+            `}</style>
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className="w-8 h-8 rounded-xl bg-[#EA580C] text-white flex items-center justify-center shrink-0 shadow-xs">
+                <span className="material-symbols-outlined text-lg anim-bell-ring">
+                  notifications_active
+                </span>
+              </div>
+              <div className="min-w-0">
+                <div className="text-[11.5px] font-black text-[#9A3412] leading-tight">
+                  Pantry updated!
+                </div>
+                <div className="text-[10px] text-[#C2410C] font-semibold truncate">
+                  Tap Refresh to match your latest stock
+                </div>
+              </div>
+            </div>
+            <div className="flex items-center gap-1 shrink-0">
+              <button
+                type="button"
+                onClick={() => {
+                  initialPantrySigRef.current = pantrySig;
+                  setDismissedPantryBanner(true);
+                  if (onRegenerate) onRegenerate();
+                }}
+                className="px-3 py-1.5 rounded-xl bg-[#EA580C] text-white text-[10.5px] font-extrabold active:scale-95 transition-all cursor-pointer shadow-sm"
+              >
+                Refresh
+              </button>
+              <button
+                type="button"
+                onClick={() => setDismissedPantryBanner(true)}
+                className="w-6 h-6 rounded-full bg-orange-200/70 flex items-center justify-center text-[#9A3412] hover:bg-orange-200 cursor-pointer"
+                aria-label="Dismiss"
+              >
+                <span className="material-symbols-outlined text-xs">close</span>
+              </button>
+            </div>
+          </div>
+        )}
         {/* Bidirectional Engine Switcher with Sliding Dark-Green Pill */}
         <div
           data-tour="cook-mode-switch"
