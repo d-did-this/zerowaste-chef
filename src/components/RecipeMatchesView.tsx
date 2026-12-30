@@ -24,6 +24,7 @@ interface RecipeMatchesViewProps {
   onAddPantryItems?: () => void;
   onRegenerate?: () => void;
   onSelectRecipe: (recipe: MatchedRecipeResult) => void;
+  onOpenHelp?: () => void;
   themeId?: ThemeId;
 }
 
@@ -63,6 +64,7 @@ function RecipeMatchesView({
   onAddPantryItems,
   onRegenerate,
   onSelectRecipe,
+  onOpenHelp,
   themeId = "pandan-hero",
 }: RecipeMatchesViewProps) {
   const palette = getThemePalette(themeId);
@@ -242,8 +244,8 @@ function RecipeMatchesView({
       : sortBy === "appliances"
       ? "Sorted by least appliances"
       : engineMode === "ingredients-to-meals"
-      ? `Fuzzy Readiness • ≥75% match • ${pantryItems.length} pantry item${pantryItems.length === 1 ? "" : "s"}`
-      : "Fuzzy Readiness across all cuisines";
+      ? "Recipes you can cook right now using what's in your pantry"
+      : "Browse all 250+ local Malaysian dishes & see what's missing";
 
   const renderSearchBar = (placement: "top-craving" | "list-filter") => (
     <div
@@ -308,21 +310,34 @@ function RecipeMatchesView({
           </div>
         </div>
 
-        <button
-          onClick={onRegenerate || onGoToCuisines}
-          className="px-3.5 py-2 rounded-2xl text-white text-[11px] font-extrabold inline-flex items-center gap-1.5 shrink-0 cursor-pointer hover:translate-y-[-1px] active:scale-95 transition-all ring-1 ring-white/35 animate-nav-dock-bounce border-0"
-          style={{
-            background: palette.regenGradient,
-            boxShadow: palette.regenShadow,
-          }}
-          aria-label="Regenerate Recipes"
-          type="button"
-        >
-          <span className="w-4 h-4 rounded-full bg-white/20 text-white flex items-center justify-center">
-            <span className="material-symbols-outlined text-[11px] font-bold">autorenew</span>
-          </span>
-          <span>Regenerate</span>
-        </button>
+        <div className="flex items-center gap-1.5 shrink-0">
+          {onOpenHelp && (
+            <button
+              onClick={onOpenHelp}
+              className="w-9 h-9 rounded-full neo-raised-sm flex items-center justify-center text-foreground hover:text-[#004730] active:scale-95 transition-all cursor-pointer"
+              title="How Cook Works"
+              aria-label="How Cook Works"
+              type="button"
+            >
+              <span className="material-symbols-outlined text-base">help</span>
+            </button>
+          )}
+          <button
+            onClick={onRegenerate || onGoToCuisines}
+            className="px-3.5 py-2 rounded-2xl text-white text-[11px] font-extrabold inline-flex items-center gap-1.5 shrink-0 cursor-pointer hover:translate-y-[-1px] active:scale-95 transition-all ring-1 ring-white/35 animate-nav-dock-bounce border-0"
+            style={{
+              background: palette.regenGradient,
+              boxShadow: palette.regenShadow,
+            }}
+            aria-label="Regenerate Recipes"
+            type="button"
+          >
+            <span className="w-4 h-4 rounded-full bg-white/20 text-white flex items-center justify-center">
+              <span className="material-symbols-outlined text-[11px] font-bold">autorenew</span>
+            </span>
+            <span>Regenerate</span>
+          </button>
+        </div>
       </header>
 
       <main
@@ -669,16 +684,16 @@ function RecipeMatchesView({
               <p className="text-xs font-extrabold text-[#334155] leading-snug max-w-[260px]">
                 {engineMode === "ingredients-to-meals"
                   ? pantryItems.length === 0
-                    ? "Your Pantry is empty — add ingredients to unlock ready-to-cook matches."
+                    ? "Not enough bahan to cook yet lah!"
                     : modeRecipes.length === 0
-                    ? `No ${selectedCuisineSummary} dishes matched your current Pantry items yet`
-                    : "No matched dishes fit your current search or filter."
+                    ? `Belum cukup bahan for ${selectedCuisineSummary} dishes yet!`
+                    : "No matched dishes fit your search or filter."
                   : "No dishes matched that search or filter."}
               </p>
               <p className="text-[10.5px] text-[#64748B] leading-snug max-w-[250px]">
                 {engineMode === "ingredients-to-meals"
-                  ? "My Kitchen Match requires ≥75% of a dish's core ingredients in your Pantry."
-                  : "Try a broader keyword or clear active filters."}
+                  ? "Add a few items to your Pantry first, or jom check Explore All to see what you're craving."
+                  : "Try a different keyword or clear your filters."}
               </p>
               <div className="flex items-center justify-center gap-2 flex-wrap pt-1">
                 {engineMode === "ingredients-to-meals" && onAddPantryItems && (

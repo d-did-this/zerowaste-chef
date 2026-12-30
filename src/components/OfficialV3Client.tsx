@@ -13,6 +13,8 @@ import BarcodeScannerModal, { BarcodeProductResult } from "@/components/BarcodeS
 import BatchReviewModal, { BatchScanItem } from "@/components/BatchReviewModal";
 import WheelUnitPickerModal from "@/components/WheelUnitPickerModal";
 import PwaInstallBanner from "@/components/PwaInstallBanner";
+import TabHelpModal, { HelpTabId } from "@/components/TabHelpModal";
+import SettingsView from "@/components/SettingsView";
 import OnboardingSpotlight, {
   TourCookMode,
   TourMealStep,
@@ -71,7 +73,7 @@ const QUANTIFIER_LIST = [
   { unit: "paket", en: "packs" },
 ];
 
-const TAB_ORDER = ["scanner", "pantry", "cook-now", "grocery"] as const;
+const TAB_ORDER = ["scanner", "pantry", "cook-now", "grocery", "settings"] as const;
 
 const DEMO_TESTER_IMAGES = [
   { url: "/benchmark/v3/bananas.jpg", label: "Bananas" },
@@ -91,8 +93,9 @@ export default function OfficialV3Client({
   demoMode?: boolean;
   tier3PrimaryProvider?: "gemini" | "groq";
 }) {
+  const [helpTab, setHelpTab] = useState<HelpTabId | null>(null);
   const demoScanIdxRef = useRef<number>(0);
-  const [activeTab, setActiveTab] = useState<"scanner" | "pantry" | "cook-now" | "grocery">("pantry");
+  const [activeTab, setActiveTab] = useState<"scanner" | "pantry" | "cook-now" | "grocery" | "settings">("pantry");
   const activeTabIndex = TAB_ORDER.indexOf(activeTab);
 
   // Theme Settings & Real Meal Flow Preferences State
@@ -314,7 +317,7 @@ export default function OfficialV3Client({
     setScanTrace([
       { id: "custom", label: "T1 · CNN", status: "running", detail: "Checking..." },
       { id: "mobilenet", label: "T2 · EDGE", status: "pending", detail: "Standby" },
-      { id: "gemini", label: "T3 · GEMINI", status: "pending", detail: "Standby" },
+      { id: "gemini", label: "T3 · CLOUD", status: "pending", detail: "Standby" },
     ]);
 
     await new Promise((r) => setTimeout(r, 420));
@@ -323,7 +326,7 @@ export default function OfficialV3Client({
     setScanTrace([
       { id: "custom", label: "T1 · CNN", status: "escalated", detail: "Other 91%" },
       { id: "mobilenet", label: "T2 · EDGE", status: "running", detail: "Checking..." },
-      { id: "gemini", label: "T3 · GEMINI", status: "pending", detail: "Standby" },
+      { id: "gemini", label: "T3 · CLOUD", status: "pending", detail: "Standby" },
     ]);
 
     await new Promise((r) => setTimeout(r, 480));
@@ -332,7 +335,7 @@ export default function OfficialV3Client({
     setScanTrace([
       { id: "custom", label: "T1 · CNN", status: "escalated", detail: "Other 91%" },
       { id: "mobilenet", label: "T2 · EDGE", status: "success", detail: "Banana 96%" },
-      { id: "gemini", label: "T3 · GEMINI", status: "skipped", detail: "0 API" },
+      { id: "gemini", label: "T3 · CLOUD", status: "skipped", detail: "0 API" },
     ]);
 
     setDetectedItemName("Banana");
@@ -968,7 +971,7 @@ export default function OfficialV3Client({
     setScanTrace([
       { id: "custom", label: "T1 · CNN", status: "running", detail: "Checking..." },
       { id: "mobilenet", label: "T2 · EDGE", status: "pending", detail: "Standby" },
-      { id: "gemini", label: "T3 · GEMINI", status: "pending", detail: "Standby" },
+      { id: "gemini", label: "T3 · CLOUD", status: "pending", detail: "Standby" },
     ]);
 
     // Yield one frame so the A1 Bottom Glass Dock paints immediately on shutter snap
@@ -1902,9 +1905,9 @@ export default function OfficialV3Client({
         {/* 4-Screen Horizontal Carousel Viewport (Matches Bottom Nav Order: Scanner | Pantry | Cook | Grocery) */}
         <div className="flex-1 min-h-0 overflow-hidden relative">
           <div
-            className="flex w-[400%] h-full will-change-transform"
+            className="flex w-[500%] h-full will-change-transform"
             style={{
-              transform: `translateX(-${activeTabIndex * 25}%)`,
+              transform: `translateX(-${activeTabIndex * 20}%)`,
               transition: "transform 360ms cubic-bezier(0.22, 1, 0.36, 1)",
             }}
           >
@@ -1913,7 +1916,7 @@ export default function OfficialV3Client({
             {/* ========================================================= */}
             <section
               aria-hidden={activeTab !== "pantry"}
-              className={`w-1/4 h-full shrink-0 flex flex-col overflow-hidden relative order-2 ${
+              className={`w-1/5 h-full shrink-0 flex flex-col overflow-hidden relative order-2 ${
                 activeTab !== "pantry" ? "pointer-events-none" : ""
               }`}
             >
@@ -1942,12 +1945,12 @@ export default function OfficialV3Client({
                 <div className="flex items-center gap-1.5 shrink-0">
                   <button
                     data-testid="open-tour-help-btn"
-                    onClick={() => setIsOnboardingOpen(true)}
+                    onClick={() => setHelpTab("pantry")}
                     className={`w-9 h-9 rounded-full flex items-center justify-center transition-all cursor-pointer ${
-                      isOnboardingOpen ? "neo-sunken text-[#004730]" : "neo-raised-sm text-foreground hover:text-[#004730] active:scale-95"
+                      helpTab === "pantry" ? "neo-sunken text-[#004730]" : "neo-raised-sm text-foreground hover:text-[#004730] active:scale-95"
                     }`}
-                    title="CincAI Guided Tour & Help"
-                    aria-label="Open CincAI Guided Tour"
+                    title="How Pantry Works"
+                    aria-label="How Pantry Works"
                     type="button"
                   >
                     <span className="material-symbols-outlined text-base">help</span>
@@ -2058,7 +2061,7 @@ export default function OfficialV3Client({
                         : "text-white active:scale-95 shadow-md"
                     }`}
                     style={isPandanHero ? undefined : { backgroundColor: palette.primaryBg }}
-                    title="Generate Meals"
+                    title="Jom Cook!"
                     type="button"
                   >
                     <span
@@ -2066,14 +2069,14 @@ export default function OfficialV3Client({
                         isPandanHero ? "text-[#142419]" : "text-white"
                       }`}
                     >
-                      auto_awesome
+                      skillet
                     </span>
                     <span
                       className={`text-xs font-black tracking-tight ${
                         isPandanHero ? "text-[#142419]" : "text-white"
                       }`}
                     >
-                      Generate Meals
+                      Jom Cook!
                     </span>
                   </button>
 
@@ -2403,9 +2406,9 @@ export default function OfficialV3Client({
                     <span className="material-symbols-outlined text-3xl">kitchen</span>
                   </div>
                   <div className="flex flex-col gap-1">
-                    <h3 className="text-sm font-extrabold text-foreground">Your Digital Pantry is Empty</h3>
+                    <h3 className="text-sm font-extrabold text-foreground">Aiyo, your fridge is empty lah!</h3>
                     <p className="text-xs text-muted font-normal max-w-[240px] leading-relaxed">
-                      Scan fresh ingredients or upload food photos to build your smart Malaysian kitchen inventory.
+                      Snap your groceries here so we can track your stock and suggest sedap meals.
                     </p>
                   </div>
                   <button
@@ -2420,7 +2423,7 @@ export default function OfficialV3Client({
                     type="button"
                   >
                     <span className="material-symbols-outlined text-base">photo_camera</span>
-                    <span>Scan Your First Ingredient</span>
+                    <span>Scan First Item</span>
                   </button>
                 </div>
               ) : displayedCards.length === 0 ? (
@@ -2672,7 +2675,7 @@ export default function OfficialV3Client({
             {/* ========================================================= */}
             <section
               aria-hidden={activeTab !== "scanner"}
-              className={`w-1/4 h-full shrink-0 flex flex-col overflow-hidden relative order-1 ${
+              className={`w-1/5 h-full shrink-0 flex flex-col overflow-hidden relative order-1 ${
                 activeTab !== "scanner" ? "pointer-events-none" : ""
               }`}
             >
@@ -2693,6 +2696,17 @@ export default function OfficialV3Client({
               </div>
 
               <div className="flex items-center gap-1.5 shrink-0">
+                <button
+                  onClick={() => setHelpTab("scanner")}
+                  className={`w-9 h-9 rounded-full flex items-center justify-center transition-all cursor-pointer ${
+                    helpTab === "scanner" ? "neo-sunken text-[#004730]" : "neo-raised-sm text-foreground hover:text-[#004730] active:scale-95"
+                  }`}
+                  title="How Scanner Works"
+                  aria-label="How Scanner Works"
+                  type="button"
+                >
+                  <span className="material-symbols-outlined text-base">help</span>
+                </button>
                 <button
                   onClick={toggleFullscreen}
                   className="w-9 h-9 rounded-full neo-raised-sm flex items-center justify-center text-foreground hover:text-[#004730] active:scale-95 transition-all cursor-pointer"
@@ -3462,7 +3476,7 @@ export default function OfficialV3Client({
             {/* ========================================================= */}
             <section
               aria-hidden={activeTab !== "cook-now"}
-              className={`w-1/4 h-full shrink-0 flex flex-col overflow-hidden relative order-3 ${
+              className={`w-1/5 h-full shrink-0 flex flex-col overflow-hidden relative order-3 ${
                 activeTab !== "cook-now" ? "pointer-events-none" : ""
               }`}
             >
@@ -3533,18 +3547,18 @@ export default function OfficialV3Client({
                   <span className="material-symbols-outlined text-4xl">skillet</span>
                 </div>
                 <h2 className="text-lg font-extrabold text-foreground tracking-tight mb-1.5">
-                  No Meal Plan Generated Yet
+                  Ready to Cook?
                 </h2>
                 <p className="text-xs text-muted leading-relaxed max-w-xs mb-6">
-                  Pick your preferred cuisines and kitchen appliances first to generate curated recipes from your Digital Pantry.
+                  Pick your cravings and kitchen tools to match local recipes from your Pantry.
                 </p>
                 <button
                   onClick={startMealFlow}
                   className="w-full max-w-xs py-3.5 px-5 rounded-2xl bg-[#004730] text-white font-extrabold text-xs flex items-center justify-center gap-2 active:scale-95 transition-all shadow-md cursor-pointer"
                   type="button"
                 >
-                  <span className="material-symbols-outlined text-lg">auto_awesome</span>
-                  <span>Generate Meals</span>
+                  <span className="material-symbols-outlined text-lg">skillet</span>
+                  <span>Jom Cook!</span>
                 </button>
                 </div>
               </div>
@@ -3562,6 +3576,7 @@ export default function OfficialV3Client({
                 onAddPantryItems={handleAddPantryItemsFromCook}
                 onRegenerate={startMealFlow}
                 onSelectRecipe={handleSelectRecipeFromCook}
+                onOpenHelp={() => setHelpTab("cook")}
                 themeId={theme}
               />
             )}
@@ -3572,7 +3587,7 @@ export default function OfficialV3Client({
             {/* ========================================================= */}
             <section
               aria-hidden={activeTab !== "grocery"}
-              className={`w-1/4 h-full shrink-0 flex flex-col overflow-hidden relative order-4 ${
+              className={`w-1/5 h-full shrink-0 flex flex-col overflow-hidden relative order-4 ${
                 activeTab !== "grocery" ? "pointer-events-none" : ""
               }`}
             >
@@ -3586,156 +3601,290 @@ export default function OfficialV3Client({
                   setActiveTab("cook-now");
                 }}
                 showToast={showToast}
+                onOpenHelp={() => setHelpTab("grocery")}
                 themeId={theme}
+              />
+            </section>
+
+            {/* ========================================================= */}
+            {/* VIEW 7: FULL-SCREEN SETTINGS TAB (Index 4 -> order-5)     */}
+            {/* ========================================================= */}
+            <section
+              aria-hidden={activeTab !== "settings"}
+              className={`w-1/5 h-full shrink-0 flex flex-col overflow-hidden relative order-5 ${
+                activeTab !== "settings" ? "pointer-events-none" : ""
+              }`}
+            >
+              <SettingsView
+                currentTheme={theme}
+                onSelectTheme={(next) => {
+                  handleSelectTheme(next);
+                  const label = THEME_OPTIONS.find((t) => t.id === next)?.name || next;
+                  showToast(`Theme switched to ${label}`);
+                }}
+                pantryCount={cards.length}
+                groceryCount={pendingGroceryCount}
+                onReplayOnboarding={() => {
+                  setActiveTab("pantry");
+                  setIsOnboardingOpen(true);
+                }}
+                onClearPantry={() => {
+                  if (typeof window !== "undefined") {
+                    localStorage.removeItem("zerowaste_chef_pantry_items_v1");
+                  }
+                  setCards([]);
+                }}
+                onClearGrocery={() => {
+                  if (typeof window !== "undefined") {
+                    localStorage.removeItem("zerowaste_chef_grocery_v1");
+                  }
+                  setGroceryItems([]);
+                }}
+                showToast={showToast}
               />
             </section>
           </div>
         </div>
 
+        <TabHelpModal tab={helpTab} onClose={() => setHelpTab(null)} />
+
         {/* ========================================================= */}
-        {/* BOTTOM NAV: OPTION 1 SUNKEN CRATER GLIDE + 3002 DOCK FX   */}
+        {/* BOTTOM NAV: FLUTTER-STYLE ANIMATED NOTCH 5-TAB BAR        */}
+        {/* Order: Scan · Pantry · Cook (Center) · Grocery · Settings */}
         {/* ========================================================= */}
-        {(activeTab !== "cook-now" || mealFlowStep === "recipes" || mealFlowStep === "prompt") && (
-          <nav className="relative mt-2 mb-1 mx-1 h-16 px-1.5 rounded-3xl bg-[var(--zw-bg)] neo-raised grid grid-cols-4 items-center gap-0 shrink-0 z-40 border-0">
-            {/* Sliding Sunken Crater Indicator */}
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute top-2 bottom-2 left-1.5 rounded-2xl neo-crater"
-              style={{
-                width: "calc((100% - 12px) / 4)",
-                transform: `translateX(${activeTabIndex * 100}%)`,
-                transition: "transform 360ms cubic-bezier(0.34, 1.38, 0.64, 1)",
-              }}
-            />
+        {(activeTab !== "cook-now" || mealFlowStep === "recipes" || mealFlowStep === "prompt") && (() => {
+          const activeNavIdx = activeTabIndex;
 
-            {/* 1. Scanner Tab */}
-            <button
-              data-sfx="nav"
-              onClick={() => {
-                setSelectedRecipeForDetail(null);
-                setActiveTab("scanner");
-                setShowPopOutCard(false);
-              }}
-              className={`relative z-10 h-12 rounded-2xl flex flex-col items-center justify-center transition-colors duration-200 cursor-pointer ${
-                activeTab === "scanner"
-                  ? "font-bold text-[#004730]"
-                  : "text-muted hover:text-foreground active:scale-95"
-              }`}
-              type="button"
-            >
-              <span
-                className={`material-symbols-outlined text-2xl leading-none transition-transform duration-300 ${
-                  activeTab === "scanner" ? "scale-110 -translate-y-0.5" : "scale-100"
-                }`}
+          // Center X of the active slot in a 500-unit wide SVG (slots at 50, 150, 250, 350, 450)
+          const cx = activeNavIdx * 100 + 50;
+          const notchPath = `M 0 18 Q 0 0 22 0 L ${cx - 56} 0 C ${cx - 34} 0 ${cx - 32} 36 ${cx} 36 C ${cx + 32} 36 ${cx + 34} 0 ${cx + 56} 0 L 478 0 Q 500 0 500 18 L 500 66 Q 500 84 478 84 L 22 84 Q 0 84 0 66 Z`;
+
+          return (
+            <nav className="relative mt-5 mb-1 mx-1 h-[66px] shrink-0 z-40 overflow-visible select-none">
+              <style>{`
+                @keyframes laserSweep {
+                  0%, 100% { transform: translateY(-4px); opacity: 0.7; }
+                  50% { transform: translateY(5px); opacity: 1; }
+                }
+                @keyframes steamRise {
+                  0% { transform: translateY(2px); opacity: 0.2; }
+                  50% { transform: translateY(-2px); opacity: 1; }
+                  100% { transform: translateY(-4px); opacity: 0; }
+                }
+                @keyframes panToss {
+                  0% { transform: rotate(0deg); }
+                  35% { transform: rotate(-16deg) translateY(-2px); }
+                  70% { transform: rotate(8deg); }
+                  100% { transform: rotate(0deg); }
+                }
+                @keyframes cartBounce {
+                  0% { transform: translateX(-5px) rotate(-6deg); }
+                  55% { transform: translateX(3px) rotate(4deg); }
+                  100% { transform: translateX(0) rotate(0deg); }
+                }
+                @keyframes gearCW {
+                  from { transform: rotate(0deg); }
+                  to { transform: rotate(180deg); }
+                }
+                @keyframes gearCCW {
+                  from { transform: rotate(0deg); }
+                  to { transform: rotate(-180deg); }
+                }
+                @keyframes fridgePop {
+                  0% { transform: scale(0.92); }
+                  45% { transform: scale(1.12) rotate(-6deg); }
+                  80% { transform: scale(1.04) rotate(4deg); }
+                  100% { transform: scale(1); }
+                }
+                .svg-laser { animation: laserSweep 1.1s ease-in-out infinite; }
+                .svg-steam-1 { animation: steamRise 1.1s ease-out infinite; }
+                .svg-steam-2 { animation: steamRise 1.1s ease-out 0.35s infinite; }
+                .svg-pan { transform-origin: 12px 15px; animation: panToss 520ms cubic-bezier(0.34,1.56,0.64,1); }
+                .svg-cart { animation: cartBounce 480ms cubic-bezier(0.34,1.56,0.64,1); }
+                .svg-fridge { transform-origin: 12px 12px; animation: fridgePop 480ms cubic-bezier(0.34,1.56,0.64,1); }
+                .svg-gear-cw { transform-origin: 9.5px 14.5px; animation: gearCW 650ms cubic-bezier(0.34,1.3,0.64,1); }
+                .svg-gear-ccw { transform-origin: 16.5px 8.5px; animation: gearCCW 650ms cubic-bezier(0.34,1.3,0.64,1); }
+              `}</style>
+
+              {/* Real Curved SVG Notch Bar */}
+              <svg
+                className="absolute inset-0 w-full h-full pointer-events-none drop-shadow-[0_10px_22px_rgba(0,0,0,0.12)]"
+                viewBox="0 0 500 84"
+                preserveAspectRatio="none"
               >
-                photo_camera
-              </span>
-              <span className="text-[10px] font-bold mt-0.5 leading-none">Scanner</span>
-            </button>
+                <path
+                  d={notchPath}
+                  fill="#FFFFFF"
+                  style={{ transition: "d 360ms cubic-bezier(0.34, 1.38, 0.64, 1)" }}
+                />
+              </svg>
 
-            {/* 2. Pantry Tab */}
-            <button
-              data-nav-tab="pantry"
-              data-sfx="nav"
-              onClick={() => {
-                setSelectedRecipeForDetail(null);
-                loadPantry();
-                setActiveTab("pantry");
-              }}
-              className={`relative z-10 h-12 rounded-2xl flex flex-col items-center justify-center transition-colors duration-200 cursor-pointer ${
-                activeTab === "pantry"
-                  ? "font-bold text-[#004730]"
-                  : "text-muted hover:text-foreground active:scale-95"
-              } ${navDockPulse?.tab === "pantry" ? "animate-nav-dock-bounce text-[#006948]" : ""}`}
-              type="button"
-            >
-              {navDockPulse?.tab === "pantry" && (
-                <React.Fragment key={navDockPulse.id}>
-                  <span className="absolute inset-1 rounded-2xl border-2 border-[#006948] pointer-events-none animate-nav-ring-pulse" />
-                  <span className="absolute -top-2.5 left-1/2 px-2 py-0.5 rounded-full bg-[#006948] text-white text-[10px] font-extrabold shadow-sm pointer-events-none whitespace-nowrap animate-nav-badge-float z-50">
-                    {navDockPulse.badgeText}
+              {/* Sliding Floating Active Circle */}
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute top-0 left-0 h-full flex items-start justify-center z-10"
+                style={{
+                  width: "20%",
+                  transform: `translateX(${activeNavIdx * 100}%)`,
+                  transition: "transform 400ms cubic-bezier(0.34, 1.45, 0.64, 1)",
+                }}
+              >
+                <div
+                  className={`-mt-6 w-[52px] h-[52px] rounded-full shadow-[0_10px_22px_rgba(0,71,48,0.35)] transition-colors duration-300 ${
+                    activeNavIdx === 2
+                      ? "bg-[#EA580C] shadow-[0_10px_24px_rgba(234,88,12,0.42)]"
+                      : "bg-[#004730]"
+                  }`}
+                />
+              </div>
+
+              {/* 5 Interactive Tab Buttons with Custom Animated SVGs */}
+              <div className="relative z-20 w-full h-full grid grid-cols-5 items-center">
+                {/* 1. Scan Tab (Index 0) — Viewfinder + Sweeping Laser */}
+                <button
+                  data-sfx="nav"
+                  onClick={() => {
+                    setSelectedRecipeForDetail(null);
+                    setActiveTab("scanner");
+                    setShowPopOutCard(false);
+                  }}
+                  className="relative h-full flex flex-col items-center justify-center cursor-pointer"
+                  type="button"
+                >
+                  <div className={`transition-transform duration-300 ${activeNavIdx === 0 ? "-translate-y-[21px]" : "translate-y-0"}`}>
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke={activeNavIdx === 0 ? "#FFFFFF" : "#94A3B8"} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M4 8V6a2 2 0 0 1 2-2h2" />
+                      <path d="M16 4h2a2 2 0 0 1 2 2v2" />
+                      <path d="M20 16v2a2 2 0 0 1-2 2h-2" />
+                      <path d="M8 20H6a2 2 0 0 1-2-2v-2" />
+                      <line x1="6" y1="12" x2="18" y2="12" stroke={activeNavIdx === 0 ? "#34D399" : "#94A3B8"} strokeWidth="2.4" className={activeNavIdx === 0 ? "svg-laser" : ""} />
+                    </svg>
+                  </div>
+                  <span className={`text-[9.5px] font-extrabold leading-none mt-1 ${activeNavIdx === 0 ? "text-[#004730]" : "text-slate-400"}`}>
+                    Scan
                   </span>
-                </React.Fragment>
-              )}
-              <span
-                className={`material-symbols-outlined text-2xl leading-none transition-transform duration-300 ${
-                  activeTab === "pantry" ? "scale-110 -translate-y-0.5" : "scale-100"
-                }`}
-              >
-                kitchen
-              </span>
-              <span className="text-[10px] font-bold mt-0.5 leading-none">Pantry</span>
-            </button>
+                </button>
 
-            {/* 3. Cook Now Tab (Direct to Recipes if Generated, else Prompts to Generate) */}
-            <button
-              data-sfx="nav"
-              onClick={() => {
-                setSelectedRecipeForDetail(null);
-                setActiveTab("cook-now");
-                setMealFlowStep(hasGeneratedMeals ? "recipes" : "prompt");
-              }}
-              className={`relative z-10 h-12 rounded-2xl flex flex-col items-center justify-center transition-colors duration-200 cursor-pointer ${
-                activeTab === "cook-now"
-                  ? "font-bold text-[#004730]"
-                  : "text-muted hover:text-foreground active:scale-95"
-              }`}
-              type="button"
-            >
-              <span
-                className={`material-symbols-outlined text-2xl leading-none transition-transform duration-300 ${
-                  activeTab === "cook-now" ? "scale-110 -translate-y-0.5" : "scale-100"
-                }`}
-              >
-                skillet
-              </span>
-              <span className="text-[10px] font-bold mt-0.5 leading-none">Cook</span>
-            </button>
-
-            {/* 4. Grocery Restock Tab */}
-            <button
-              data-nav-tab="grocery"
-              data-sfx="nav"
-              onClick={() => {
-                setSelectedRecipeForDetail(null);
-                setGroceryItems(getGroceryList());
-                setActiveTab("grocery");
-              }}
-              className={`relative z-10 h-12 rounded-2xl flex flex-col items-center justify-center transition-colors duration-200 cursor-pointer ${
-                activeTab === "grocery"
-                  ? "font-bold text-[#004730]"
-                  : "text-muted hover:text-foreground active:scale-95"
-              } ${navDockPulse?.tab === "grocery" ? "animate-nav-dock-bounce text-[#006948]" : ""}`}
-              type="button"
-            >
-              {navDockPulse?.tab === "grocery" && (
-                <React.Fragment key={navDockPulse.id}>
-                  <span className="absolute inset-1 rounded-2xl border-2 border-[#006948] pointer-events-none animate-nav-ring-pulse" />
-                  <span
-                    className={`absolute -top-2.5 left-1/2 px-2 py-0.5 rounded-full text-white text-[10px] font-extrabold shadow-sm pointer-events-none whitespace-nowrap animate-nav-badge-float z-50 ${
-                      navDockPulse.tone === "orange" ? "bg-[#EA580C]" : "bg-[#006948]"
-                    }`}
-                  >
-                    {navDockPulse.badgeText}
+                {/* 2. Pantry Tab (Index 1) — Animated Fridge */}
+                <button
+                  data-nav-tab="pantry"
+                  data-sfx="nav"
+                  onClick={() => {
+                    setSelectedRecipeForDetail(null);
+                    loadPantry();
+                    setActiveTab("pantry");
+                  }}
+                  className={`relative h-full flex flex-col items-center justify-center cursor-pointer ${navDockPulse?.tab === "pantry" ? "animate-nav-dock-bounce" : ""}`}
+                  type="button"
+                >
+                  {navDockPulse?.tab === "pantry" && (
+                    <span key={navDockPulse.id} className="absolute -top-5 left-1/2 px-2 py-0.5 rounded-full bg-[#006948] text-white text-[10px] font-extrabold shadow-sm pointer-events-none whitespace-nowrap animate-nav-badge-float z-50">
+                      {navDockPulse.badgeText}
+                    </span>
+                  )}
+                  <div key={activeNavIdx === 1 ? "f-on" : "f-off"} className={`transition-transform duration-300 ${activeNavIdx === 1 ? "-translate-y-[21px]" : "translate-y-0"}`}>
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke={activeNavIdx === 1 ? "#FFFFFF" : "#94A3B8"} strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" className={activeNavIdx === 1 ? "svg-fridge" : ""}>
+                      <rect x="5" y="3" width="14" height="18" rx="3" />
+                      <line x1="5" y1="10" x2="19" y2="10" />
+                      <line x1="9" y1="6.5" x2="9" y2="7.5" stroke={activeNavIdx === 1 ? "#34D399" : "#94A3B8"} strokeWidth="2.4" />
+                      <line x1="9" y1="13" x2="9" y2="16" stroke={activeNavIdx === 1 ? "#34D399" : "#94A3B8"} strokeWidth="2.4" />
+                    </svg>
+                  </div>
+                  <span className={`text-[9.5px] font-extrabold leading-none mt-1 ${activeNavIdx === 1 ? "text-[#004730]" : "text-slate-400"}`}>
+                    Pantry
                   </span>
-                </React.Fragment>
-              )}
-              <span
-                className={`material-symbols-outlined text-2xl leading-none transition-transform duration-300 ${
-                  activeTab === "grocery" ? "scale-110 -translate-y-0.5" : "scale-100"
-                }`}
-              >
-                shopping_cart
-              </span>
-              <span className="text-[10px] font-semibold mt-0.5 leading-none">Grocery</span>
-              {pendingGroceryCount > 0 && (
-                <span className="text-[8px] font-extrabold px-1.5 rounded-full bg-[#004730] text-white absolute top-1 right-1.5 shadow-xs">
-                  {pendingGroceryCount}
-                </span>
-              )}
-            </button>
-          </nav>
-        )}
+                </button>
+
+                {/* 3. Cook Tab — CENTER HERO (Index 2) — Pan Toss + Rising Steam */}
+                <button
+                  data-sfx="nav"
+                  onClick={() => {
+                    setSelectedRecipeForDetail(null);
+                    setActiveTab("cook-now");
+                    setMealFlowStep(hasGeneratedMeals ? "recipes" : "prompt");
+                  }}
+                  className="relative h-full flex flex-col items-center justify-center cursor-pointer"
+                  type="button"
+                >
+                  <div key={activeNavIdx === 2 ? "c-on" : "c-off"} className={`transition-transform duration-300 ${activeNavIdx === 2 ? "-translate-y-[21px]" : "translate-y-0"}`}>
+                    <svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke={activeNavIdx === 2 ? "#FFFFFF" : "#EA580C"} strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M8 7c0-1.5 1-2 1-3" className={activeNavIdx === 2 ? "svg-steam-1" : ""} stroke={activeNavIdx === 2 ? "#FDE047" : "#EA580C"} />
+                      <path d="M13 7c0-1.5 1-2 1-3" className={activeNavIdx === 2 ? "svg-steam-2" : ""} stroke={activeNavIdx === 2 ? "#FDE047" : "#EA580C"} />
+                      <g className={activeNavIdx === 2 ? "svg-pan" : ""}>
+                        <path d="M3 13h13a1 1 0 0 1 1 1v1a5 5 0 0 1-5 5H8a5 5 0 0 1-5-5v-2z" />
+                        <line x1="17" y1="14" x2="22" y2="12" strokeWidth="2.4" />
+                      </g>
+                    </svg>
+                  </div>
+                  <span className={`text-[9.5px] font-extrabold leading-none mt-1 ${activeNavIdx === 2 ? "text-[#EA580C]" : "text-[#EA580C]/85"}`}>
+                    Cook
+                  </span>
+                </button>
+
+                {/* 4. Grocery Tab (Index 3) — Rolling Cart */}
+                <button
+                  data-nav-tab="grocery"
+                  data-sfx="nav"
+                  onClick={() => {
+                    setSelectedRecipeForDetail(null);
+                    setGroceryItems(getGroceryList());
+                    setActiveTab("grocery");
+                  }}
+                  className={`relative h-full flex flex-col items-center justify-center cursor-pointer ${navDockPulse?.tab === "grocery" ? "animate-nav-dock-bounce" : ""}`}
+                  type="button"
+                >
+                  {navDockPulse?.tab === "grocery" && (
+                    <span key={navDockPulse.id} className={`absolute -top-5 left-1/2 px-2 py-0.5 rounded-full text-white text-[10px] font-extrabold shadow-sm pointer-events-none whitespace-nowrap animate-nav-badge-float z-50 ${navDockPulse.tone === "orange" ? "bg-[#EA580C]" : "bg-[#006948]"}`}>
+                      {navDockPulse.badgeText}
+                    </span>
+                  )}
+                  <div key={activeNavIdx === 3 ? "g-on" : "g-off"} className={`transition-transform duration-300 ${activeNavIdx === 3 ? "-translate-y-[21px]" : "translate-y-0"}`}>
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke={activeNavIdx === 3 ? "#FFFFFF" : "#94A3B8"} strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" className={activeNavIdx === 3 ? "svg-cart" : ""}>
+                      <circle cx="9" cy="20" r="1.5" fill={activeNavIdx === 3 ? "#34D399" : "#94A3B8"} />
+                      <circle cx="17" cy="20" r="1.5" fill={activeNavIdx === 3 ? "#34D399" : "#94A3B8"} />
+                      <path d="M2 4h3l2.2 10.5a1.5 1.5 0 0 0 1.5 1.2h8.6a1.5 1.5 0 0 0 1.4-1.1L20.5 8H6" />
+                    </svg>
+                  </div>
+                  <span className={`text-[9.5px] font-extrabold leading-none mt-1 ${activeNavIdx === 3 ? "text-[#004730]" : "text-slate-400"}`}>
+                    Grocery
+                  </span>
+                  {pendingGroceryCount > 0 && (
+                    <span className="text-[8px] font-extrabold px-1.5 rounded-full bg-[#EA580C] text-white absolute top-1.5 right-1.5 shadow-xs">
+                      {pendingGroceryCount}
+                    </span>
+                  )}
+                </button>
+
+                {/* 5. Settings Tab (Index 4) — Dual Interlocking Spinning Gears */}
+                <button
+                  data-sfx="nav"
+                  onClick={() => {
+                    setSelectedRecipeForDetail(null);
+                    setActiveTab("settings");
+                  }}
+                  className="relative h-full flex flex-col items-center justify-center cursor-pointer"
+                  type="button"
+                >
+                  <div key={activeNavIdx === 4 ? "s-on" : "s-off"} className={`transition-transform duration-300 ${activeNavIdx === 4 ? "-translate-y-[21px]" : "translate-y-0"}`}>
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke={activeNavIdx === 4 ? "#FFFFFF" : "#94A3B8"} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                      <g className={activeNavIdx === 4 ? "svg-gear-cw" : ""}>
+                        <circle cx="9.5" cy="14.5" r="3" />
+                        <path d="M9.5 9.5v1.5M9.5 18v1.5M4.5 14.5H6M13 14.5h1.5M6 11l1 1M12 17l1 1M13 11l-1 1M7 17l-1 1" />
+                      </g>
+                      <g className={activeNavIdx === 4 ? "svg-gear-ccw" : ""} stroke={activeNavIdx === 4 ? "#34D399" : "#94A3B8"}>
+                        <circle cx="16.5" cy="8.5" r="2.2" />
+                        <path d="M16.5 4.8v1.2M16.5 11v1.2M12.8 8.5H14M19 8.5h1.2" />
+                      </g>
+                    </svg>
+                  </div>
+                  <span className={`text-[9.5px] font-extrabold leading-none mt-1 ${activeNavIdx === 4 ? "text-[#004730]" : "text-slate-400"}`}>
+                    Settings
+                  </span>
+                </button>
+              </div>
+            </nav>
+          );
+        })()}
 
         {/* Unique Contextual Transition Screens Between Meal Flow Steps */}
         {transitionVariant && (
@@ -4045,7 +4194,7 @@ export default function OfficialV3Client({
             containerRef={appShellRef}
             themeId={theme}
             liveState={{
-              activeTab,
+              activeTab: activeTab === "settings" ? "pantry" : activeTab,
               showPopOutCard,
               pantryCount: cards.length,
               pantryTotalQty: cards.reduce((sum, c) => sum + Number(c.quantity || 0), 0),

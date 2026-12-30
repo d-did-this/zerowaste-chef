@@ -27,37 +27,38 @@ export default function ThemeSettingsModal({
       playSfx("toggleOn", true);
     }
   };
+
   return (
     <div
-      className="absolute inset-0 z-50 flex items-center justify-center p-4 bg-black/45 backdrop-blur-xs animate-modal-backdrop-in"
+      className="absolute inset-0 z-50 flex items-center justify-center p-4 bg-black/55 backdrop-blur-xs animate-modal-backdrop-in"
       onClick={onClose}
     >
       <div
-        className="w-full max-w-[344px] rounded-[32px] neo-raised bg-[var(--zw-bg)] p-4.5 flex flex-col gap-3.5 shadow-2xl relative max-h-[86%] overflow-y-auto no-scrollbar animate-pop-up"
+        className="w-full max-w-[354px] rounded-[28px] bg-[#F4F1EA] overflow-hidden flex flex-col shadow-2xl border border-white/80 relative max-h-[88%] animate-pop-up"
         onClick={(e) => e.stopPropagation()}
         role="dialog"
         aria-modal="true"
-        aria-label="Theme Settings"
+        aria-label="Settings"
       >
-        {/* Header */}
-        <div className="flex items-center justify-between gap-2">
+        {/* Solid Sleek Header */}
+        <div className="bg-white px-4 py-3.5 border-b border-slate-200/80 flex items-center justify-between gap-2 shrink-0">
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-9 h-9 rounded-2xl neo-sunken flex items-center justify-center text-[#004730] shrink-0">
-              <span className="material-symbols-outlined text-lg">palette</span>
+            <div className="w-9 h-9 rounded-xl bg-[#004730]/10 flex items-center justify-center text-[#004730] shrink-0">
+              <span className="material-symbols-outlined text-lg">tune</span>
             </div>
             <div className="flex flex-col min-w-0">
-              <h2 className="text-sm font-extrabold text-foreground tracking-tight leading-tight">
-                Theme &amp; Style
+              <h2 className="text-sm font-extrabold text-[#111315] tracking-tight leading-tight">
+                Settings
               </h2>
-              <span className="text-[10px] font-semibold text-muted truncate">
-                Switch visual mood anytime
+              <span className="text-[10.5px] font-semibold text-[#006948] truncate">
+                Appearance, audio &amp; app info
               </span>
             </div>
           </div>
 
           <button
             onClick={onClose}
-            className="w-8 h-8 rounded-full neo-raised-sm flex items-center justify-center text-muted hover:text-foreground active:scale-90 transition-all cursor-pointer shrink-0"
+            className="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600 active:scale-90 transition-all cursor-pointer shrink-0"
             type="button"
             aria-label="Close Settings"
           >
@@ -65,126 +66,150 @@ export default function ThemeSettingsModal({
           </button>
         </div>
 
-        {/* Theme Option Cards */}
-        <div className="flex flex-col gap-2.5">
-          {THEME_OPTIONS.map((t) => {
-            const isSelected = currentTheme === t.id;
-            return (
-              <button
-                key={t.id}
-                onClick={() => onSelectTheme(t.id)}
-                className={`w-full rounded-2xl p-3 flex items-center gap-3 text-left transition-all cursor-pointer ${
-                  isSelected
-                    ? "neo-sunken ring-2 ring-[#006948]"
-                    : "neo-raised-sm hover:translate-y-[-1px] active:scale-[0.99]"
-                }`}
-                type="button"
-                aria-pressed={isSelected}
-                data-theme-option={t.id}
-              >
-                {/* Trio Color Swatch Preview */}
-                <div className="flex items-center -space-x-1.5 shrink-0 p-1 rounded-xl bg-white/40">
-                  {t.swatches.map((hex, i) => (
-                    <span
-                      key={i}
-                      className="w-5 h-5 rounded-full border border-white/90 shadow-xs"
-                      style={{ backgroundColor: hex }}
-                    />
-                  ))}
-                </div>
-
-                {/* Theme Name & Subtitle */}
-                <div className="flex flex-col min-w-0 flex-1">
-                  <div className="flex items-center gap-1.5">
-                    <span className="text-xs font-extrabold text-foreground leading-snug">
-                      {t.name}
-                    </span>
-                    {isSelected && (
-                      <span className="px-1.5 py-[1px] rounded-full bg-[#004730] text-white text-[8px] font-black uppercase tracking-wider">
-                        Active
-                      </span>
-                    )}
-                  </div>
-                  <span className="text-[10px] text-muted font-medium leading-snug mt-0.5">
-                    {t.subtitle}
-                  </span>
-                </div>
-
-                {/* Selection Radio */}
-                <span
-                  className={`w-5 h-5 rounded-full flex items-center justify-center shrink-0 transition-colors ${
-                    isSelected ? "bg-[#006948] text-white" : "neo-raised-sm text-transparent"
-                  }`}
-                >
-                  <span className="material-symbols-outlined text-[13px] font-black">check</span>
-                </span>
-              </button>
-            );
-          })}
-        </div>
-
-        {/* Mute All Sounds Toggle */}
-        <button
-          data-testid="sfx-toggle-btn"
-          data-sfx="none"
-          onClick={handleToggleSfx}
-          aria-pressed={!sfxOn}
-          className="w-full rounded-2xl p-3 neo-raised-sm flex items-center justify-between gap-3 text-left transition-all cursor-pointer"
-          type="button"
-        >
-          <div className="flex items-center gap-2.5 min-w-0">
-            <div
-              className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 transition-colors ${
-                sfxOn ? "bg-[#004730] text-white" : "neo-sunken text-muted"
-              }`}
-            >
-              <span className="material-symbols-outlined text-lg">
-                {sfxOn ? "volume_up" : "volume_off"}
-              </span>
-            </div>
-            <div className="flex flex-col min-w-0">
-              <span className="text-xs font-extrabold text-foreground leading-tight">
-                {sfxOn ? "Sound Effects: On" : "All Sounds Muted"}
-              </span>
-              <span className="text-[10px] text-muted font-medium leading-snug mt-0.5">
-                {sfxOn
-                  ? "Tap to mute all button, nav & timer sounds"
-                  : "Tap to restore subtle tactile app sounds"}
-              </span>
+        {/* Scrollable Content */}
+        <div className="p-4 flex flex-col gap-4 overflow-y-auto no-scrollbar">
+          {/* Section 1: Appearance (2x2 Sleek Theme Grid) */}
+          <div className="flex flex-col gap-2">
+            <span className="text-[10px] font-extrabold uppercase tracking-wider text-slate-500 px-1">
+              Appearance &amp; Theme
+            </span>
+            <div className="grid grid-cols-2 gap-2">
+              {THEME_OPTIONS.map((t) => {
+                const isSelected = currentTheme === t.id;
+                return (
+                  <button
+                    key={t.id}
+                    onClick={() => onSelectTheme(t.id)}
+                    className={`rounded-2xl p-2.5 flex flex-col gap-2 text-left transition-all cursor-pointer bg-white border ${
+                      isSelected
+                        ? "border-[#004730] ring-2 ring-[#004730]/20 shadow-sm"
+                        : "border-slate-200/80 hover:border-slate-300 active:scale-[0.98]"
+                    }`}
+                    type="button"
+                    aria-pressed={isSelected}
+                    data-theme-option={t.id}
+                  >
+                    <div className="flex items-center justify-between gap-1">
+                      <div className="flex items-center -space-x-1">
+                        {t.swatches.map((hex, i) => (
+                          <span
+                            key={i}
+                            className="w-4 h-4 rounded-full border border-white shadow-xs"
+                            style={{ backgroundColor: hex }}
+                          />
+                        ))}
+                      </div>
+                      {isSelected && (
+                        <span className="w-4 h-4 rounded-full bg-[#004730] text-white flex items-center justify-center">
+                          <span className="material-symbols-outlined text-[11px] font-black">
+                            check
+                          </span>
+                        </span>
+                      )}
+                    </div>
+                    <div className="min-w-0">
+                      <div className="text-[11.5px] font-extrabold text-[#111315] leading-tight truncate">
+                        {t.name}
+                      </div>
+                      <div className="text-[9.5px] text-slate-500 font-medium leading-snug line-clamp-2 mt-0.5">
+                        {t.subtitle}
+                      </div>
+                    </div>
+                  </button>
+                );
+              })}
             </div>
           </div>
-          <span
-            className={`w-11 h-6 rounded-full p-0.5 transition-colors flex items-center shrink-0 ${
-              sfxOn ? "bg-[#006948] justify-end" : "bg-slate-300 justify-start"
-            }`}
-          >
-            <span className="w-5 h-5 rounded-full bg-white shadow-sm block" />
-          </span>
-        </button>
 
-        {/* Replay Onboarding Guide & Recipe Sources */}
-        {onReplayOnboarding && (
-          <button
-            onClick={() => {
-              onClose();
-              onReplayOnboarding();
-            }}
-            className="w-full py-2 px-3 rounded-2xl neo-button text-[11px] font-extrabold text-[#004730] flex items-center justify-center gap-1.5 active:scale-95 transition-all cursor-pointer"
-            type="button"
-          >
-            <span className="material-symbols-outlined text-base">explore</span>
-            <span>Replay CincAI Guide &amp; Sources</span>
-          </button>
-        )}
+          {/* Section 2: Preferences & Help */}
+          <div className="flex flex-col gap-2">
+            <span className="text-[10px] font-extrabold uppercase tracking-wider text-slate-500 px-1">
+              Preferences &amp; Guide
+            </span>
+            <div className="bg-white rounded-2xl border border-slate-200/80 divide-y divide-slate-100 overflow-hidden shadow-xs">
+              {/* Sound Effects Toggle */}
+              <button
+                data-testid="sfx-toggle-btn"
+                data-sfx="none"
+                onClick={handleToggleSfx}
+                aria-pressed={!sfxOn}
+                className="w-full p-3 flex items-center justify-between gap-3 text-left hover:bg-slate-50/70 transition-colors cursor-pointer"
+                type="button"
+              >
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <div
+                    className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 transition-colors ${
+                      sfxOn ? "bg-[#004730] text-white" : "bg-slate-100 text-slate-500"
+                    }`}
+                  >
+                    <span className="material-symbols-outlined text-base">
+                      {sfxOn ? "volume_up" : "volume_off"}
+                    </span>
+                  </div>
+                  <div className="flex flex-col min-w-0">
+                    <span className="text-xs font-extrabold text-[#111315] leading-tight">
+                      Sound Effects
+                    </span>
+                    <span className="text-[10px] text-slate-500 font-medium mt-0.5">
+                      {sfxOn ? "Tactile taps & timer chimes on" : "All app sounds muted"}
+                    </span>
+                  </div>
+                </div>
+                <span
+                  className={`w-10 h-5.5 rounded-full p-0.5 transition-colors flex items-center shrink-0 ${
+                    sfxOn ? "bg-[#006948] justify-end" : "bg-slate-300 justify-start"
+                  }`}
+                >
+                  <span className="w-4.5 h-4.5 rounded-full bg-white shadow-sm block" />
+                </span>
+              </button>
 
-        {/* Footer Confirm */}
-        <button
-          onClick={onClose}
-          className="w-full py-2.5 rounded-2xl bg-[#004730] text-white text-xs font-extrabold active:scale-95 transition-all cursor-pointer shadow-sm"
-          type="button"
-        >
-          Done
-        </button>
+              {/* App Walkthrough & Recipe Sources */}
+              {onReplayOnboarding && (
+                <button
+                  onClick={() => {
+                    onClose();
+                    onReplayOnboarding();
+                  }}
+                  className="w-full p-3 flex items-center justify-between gap-3 text-left hover:bg-slate-50/70 active:bg-slate-100 transition-colors cursor-pointer"
+                  type="button"
+                >
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <div className="w-8 h-8 rounded-xl bg-[#EA580C]/10 text-[#EA580C] flex items-center justify-center shrink-0">
+                      <span className="material-symbols-outlined text-base">menu_book</span>
+                    </div>
+                    <div className="flex flex-col min-w-0">
+                      <span className="text-xs font-extrabold text-[#111315] leading-tight">
+                        App Walkthrough &amp; Sources
+                      </span>
+                      <span className="text-[10px] text-slate-500 font-medium mt-0.5">
+                        Tour all 4 tabs &amp; 16 Malaysian recipe sites
+                      </span>
+                    </div>
+                  </div>
+                  <span className="material-symbols-outlined text-slate-400 text-lg shrink-0">
+                    chevron_right
+                  </span>
+                </button>
+              )}
+            </div>
+          </div>
+
+          {/* Section 3: About CincAI Chef */}
+          <div className="bg-[#004730] text-white rounded-2xl p-3 flex items-center justify-between gap-2">
+            <div className="flex flex-col gap-0.5">
+              <span className="text-[11px] font-extrabold tracking-tight">
+                CincAI Chef · Zero-Waste Kitchen
+              </span>
+              <span className="text-[9.5px] text-emerald-200 font-semibold">
+                250+ Local Dishes · 3-Tier Hybrid AI · UN SDG 12.3
+              </span>
+            </div>
+            <span className="px-2 py-0.5 rounded-full bg-white/15 text-[9px] font-black uppercase tracking-wider shrink-0">
+              v3.0
+            </span>
+          </div>
+        </div>
       </div>
     </div>
   );

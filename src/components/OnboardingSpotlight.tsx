@@ -684,155 +684,187 @@ export default function OnboardingSpotlight({
         aria-modal="true"
         aria-label="CincAI Onboarding"
       >
-        <div className="w-full sm:max-w-[480px] bg-[var(--zw-bg)] rounded-t-[34px] sm:rounded-[34px] neo-raised px-5 pt-4 pb-6 flex flex-col gap-3.5 shadow-2xl animate-modal-sheet-bounce-in max-h-[94vh] overflow-y-auto no-scrollbar">
-          <div className="w-10 h-1 neo-sunken rounded-full mx-auto sm:hidden" />
-
-          {/* Mascot Header */}
-          <div className="flex items-center gap-3">
-            <div className="w-14 h-14 rounded-2xl overflow-hidden shadow-md border-2 border-white bg-[#EA580C] p-0.5 shrink-0">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src="/icons/icon-192.png" alt="CincAI Mascot" className="w-full h-full object-cover rounded-[12px]" />
-            </div>
-            <div className="min-w-0">
-              <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-[#0F172A] text-[9.5px] font-black uppercase">
-                CincAI Tour Guide 👋
-              </span>
-              <h2 className="text-base font-black text-foreground leading-tight mt-0.5">
-                How Would You Like to Start?
-              </h2>
-              <p className="text-[11px] text-muted font-medium mt-0.5">
-                Choose a guided mission — tap &apos;?&apos; anytime to reopen!
-              </p>
+        <div className="w-full sm:max-w-[400px] bg-[#F4F1EA] rounded-t-[32px] sm:rounded-[32px] overflow-hidden flex flex-col shadow-2xl border border-white/80 animate-modal-sheet-bounce-in max-h-[92vh]">
+          {/* Clean Solid White Header */}
+          <div className="bg-white px-5 pt-4 pb-4 border-b border-slate-200/80 flex flex-col gap-3 shrink-0">
+            <div className="w-10 h-1 bg-slate-200 rounded-full mx-auto sm:hidden" />
+            <div className="flex items-center gap-3.5">
+              <div className="w-13 h-13 rounded-2xl overflow-hidden shadow-md border-2 border-white bg-[#EA580C] p-0.5 shrink-0">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src="/icons/icon-192.png" alt="CincAI Chef" className="w-full h-full object-cover rounded-[12px]" />
+              </div>
+              <div className="min-w-0">
+                <h2 className="text-[17px] font-black text-[#111315] tracking-tight leading-tight">
+                  Welcome to CincAI Chef
+                </h2>
+                <p className="text-[11.5px] text-slate-500 font-semibold mt-0.5">
+                  Pick how you&apos;d like to start cooking smarter
+                </p>
+              </div>
             </div>
           </div>
 
-          {/* Prominent Install Fullscreen App Card (when in browser tab) */}
-          {!isStandalone && (
-            <div
-              data-testid="menu-install-app-card"
-              className="rounded-2xl bg-[#004730] text-white p-3 flex flex-col gap-2 shadow-md border border-emerald-400/25"
-            >
-              <div className="flex items-center justify-between gap-2.5">
-                <div className="flex items-center gap-2 min-w-0">
-                  <span className="material-symbols-outlined text-xl text-emerald-300 shrink-0">
-                    install_mobile
-                  </span>
-                  <div className="min-w-0">
-                    <div className="text-xs font-black leading-tight">
-                      Install CincAI Fullscreen App
-                    </div>
-                    <div className="text-[10px] text-emerald-100/90 leading-snug">
-                      Better experience — 100% fullscreen, no browser bar!
-                    </div>
+          {/* Scrollable Body */}
+          <div className="p-4 flex flex-col gap-3 overflow-y-auto no-scrollbar">
+            {/* Merged Hero + 2-Column Illustrated Visual Grid */}
+            <div data-testid="onboarding-2x2-grid" className="flex flex-col gap-3">
+              {/* Featured Full-Width Hero Card: Full App Tour */}
+              <button
+                data-testid="onboarding-flow-full"
+                onClick={() => startFlow("full-tour")}
+                className="w-full p-4 rounded-[24px] text-white text-left flex items-center justify-between gap-3 active:scale-[0.98] transition-all cursor-pointer shadow-md relative overflow-hidden"
+                style={{ backgroundColor: palette.primaryBg }}
+                type="button"
+              >
+                <div className="flex flex-col gap-1 min-w-0 z-10">
+                  <div className="flex items-center gap-1.5">
+                    <span className="px-2 py-0.5 rounded-full bg-amber-400 text-[#142419] text-[8.5px] font-black uppercase tracking-wide">
+                      Recommended
+                    </span>
+                  </div>
+                  <div className="text-[15px] font-black leading-tight mt-0.5">Full App Tour</div>
+                  <div className="text-[11px] text-emerald-100/90 leading-snug">
+                    Scan, Pantry, Cook &amp; Grocery in 60s
                   </div>
                 </div>
+                {/* Custom Mini Workflow Graphic */}
+                <div className="w-16 h-16 rounded-2xl bg-white/12 border border-white/15 flex items-center justify-center shrink-0 z-10">
+                  <svg width="44" height="44" viewBox="0 0 44 44" fill="none">
+                    <rect x="4" y="6" width="15" height="15" rx="4" fill="#34D399" fillOpacity="0.25" stroke="#34D399" strokeWidth="1.8" />
+                    <rect x="25" y="6" width="15" height="15" rx="4" fill="#FBBF24" fillOpacity="0.25" stroke="#FBBF24" strokeWidth="1.8" />
+                    <rect x="4" y="25" width="15" height="15" rx="4" fill="#FB923C" fillOpacity="0.25" stroke="#FB923C" strokeWidth="1.8" />
+                    <rect x="25" y="25" width="15" height="15" rx="4" fill="#FFFFFF" fillOpacity="0.2" stroke="#FFFFFF" strokeWidth="1.8" />
+                    <circle cx="11.5" cy="13.5" r="2.5" fill="#34D399" />
+                    <circle cx="32.5" cy="13.5" r="2.5" fill="#FBBF24" />
+                    <circle cx="11.5" cy="32.5" r="2.5" fill="#FB923C" />
+                    <path d="M29.5 32.5l2 2 4-4" stroke="#FFFFFF" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                  </svg>
+                </div>
+              </button>
+
+              {/* 2-Column Illustrated Cards */}
+              <div className="grid grid-cols-2 gap-3">
+                {/* Card 1: I Have Ingredients */}
                 <button
-                  onClick={async () => {
-                    if (deferredPrompt) {
-                      await deferredPrompt.prompt();
-                      setDeferredPrompt(null);
-                    } else {
-                      setShowInstallGuide((prev) => !prev);
-                    }
-                  }}
-                  className="px-3 py-1.5 rounded-xl bg-white text-[#004730] text-[10.5px] font-black shrink-0 active:scale-95 transition-all cursor-pointer shadow-xs"
+                  data-testid="onboarding-flow-dont-know"
+                  onClick={() => startFlow("dont-know")}
+                  className="p-3.5 rounded-[24px] bg-white border border-slate-200/80 text-left flex flex-col justify-between gap-3 hover:border-[#004730]/40 active:scale-[0.97] transition-all cursor-pointer shadow-xs min-h-[154px]"
                   type="button"
                 >
-                  {deferredPrompt ? "Install" : showInstallGuide ? "Hide" : "How?"}
+                  {/* Custom Illustrated Scan + Veggies Graphic */}
+                  <div className="w-full h-16 rounded-2xl bg-emerald-50/90 flex items-center justify-center">
+                    <svg width="56" height="48" viewBox="0 0 56 48" fill="none">
+                      <path d="M8 14V10a4 4 0 0 1 4-4h5M39 6h5a4 4 0 0 1 4 4v4M48 34v4a4 4 0 0 1-4 4h-5M17 42h-5a4 4 0 0 1-4-4v-4" stroke="#006948" strokeWidth="2.4" strokeLinecap="round" />
+                      <circle cx="25" cy="23" r="8" fill="#22C55E" />
+                      <circle cx="33" cy="25" r="7" fill="#16A34A" />
+                      <circle cx="28" cy="18" r="6" fill="#4ADE80" />
+                      <rect x="26" y="29" width="5" height="7" rx="2.5" fill="#15803D" />
+                      <line x1="12" y1="24" x2="44" y2="24" stroke="#EA580C" strokeWidth="2" strokeDasharray="3 2" />
+                    </svg>
+                  </div>
+                  <div>
+                    <div className="text-[13px] font-black text-[#111315] leading-tight">
+                      Have Ingredients
+                    </div>
+                    <div className="text-[10.5px] text-slate-500 font-medium leading-snug mt-1">
+                      Scan fridge &amp; see what to cook
+                    </div>
+                  </div>
+                </button>
+
+                {/* Card 2: I Know What to Cook */}
+                <button
+                  data-testid="onboarding-flow-know-craving"
+                  onClick={() => startFlow("know-craving")}
+                  className="p-3.5 rounded-[24px] bg-white border border-slate-200/80 text-left flex flex-col justify-between gap-3 hover:border-[#EA580C]/40 active:scale-[0.97] transition-all cursor-pointer shadow-xs min-h-[154px]"
+                  type="button"
+                >
+                  {/* Custom Illustrated Steaming Bowl Graphic */}
+                  <div className="w-full h-16 rounded-2xl bg-orange-50/90 flex items-center justify-center">
+                    <svg width="56" height="48" viewBox="0 0 56 48" fill="none">
+                      <path d="M21 15c0-2.5 2-3.5 2-6M28 14c0-2.5 2-3.5 2-6M35 15c0-2.5 2-3.5 2-6" stroke="#EA580C" strokeWidth="2.2" strokeLinecap="round" />
+                      <path d="M12 23h32c0 9-6.5 16-16 16S12 32 12 23z" fill="#EA580C" />
+                      <path d="M18 23c2-3 6-4 10-4s8 1 10 4" fill="#FDE047" />
+                      <line x1="30" y1="20" x2="46" y2="11" stroke="#78350F" strokeWidth="2.4" strokeLinecap="round" />
+                      <line x1="34" y1="21" x2="48" y2="16" stroke="#78350F" strokeWidth="2.4" strokeLinecap="round" />
+                      <rect x="21" y="39" width="14" height="3" rx="1.5" fill="#9A3412" />
+                    </svg>
+                  </div>
+                  <div>
+                    <div className="text-[13px] font-black text-[#111315] leading-tight">
+                      Know What to Cook
+                    </div>
+                    <div className="text-[10.5px] text-slate-500 font-medium leading-snug mt-1">
+                      250+ dishes &amp; shop missing
+                    </div>
+                  </div>
                 </button>
               </div>
-              {showInstallGuide && (
-                <div className="rounded-xl bg-black/25 px-3 py-2 text-[10.5px] text-emerald-50 space-y-0.5 border border-white/10">
-                  <div><strong>iPhone Safari:</strong> Tap <strong>Share (⎋)</strong> → <strong>Add to Home Screen</strong>.</div>
-                  <div><strong>Android Chrome:</strong> Tap <strong>⋮ Menu</strong> → <strong>Install App</strong>.</div>
-                </div>
-              )}
             </div>
-          )}
 
-          {/* High-Contrast Camera Permission Tip */}
-          <div
-            data-testid="camera-permission-tip"
-            className="rounded-2xl bg-amber-100 border border-amber-400 px-3 py-2 flex items-center gap-2 text-[11px] font-bold text-[#451A03]"
-          >
-            <span className="text-base shrink-0">📸</span>
-            <span>
-              Tip: Tap <strong className="text-black underline">Allow Camera</strong> when prompted so AI Scan works!
-            </span>
-          </div>
+            {/* Compact Install Fullscreen App Strip (when in browser tab) */}
+            {!isStandalone && (
+              <div
+                data-testid="menu-install-app-card"
+                className="rounded-2xl bg-white border border-emerald-200/80 p-3 flex flex-col gap-2"
+              >
+                <div className="flex items-center justify-between gap-2.5">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <div className="w-8 h-8 rounded-lg bg-[#004730]/10 text-[#004730] flex items-center justify-center shrink-0">
+                      <span className="material-symbols-outlined text-lg">install_mobile</span>
+                    </div>
+                    <div className="min-w-0">
+                      <div className="text-[11.5px] font-extrabold text-[#111315] leading-tight">
+                        Install as Fullscreen App
+                      </div>
+                      <div className="text-[10px] text-slate-500 font-medium">
+                        No browser bar, works like a native app
+                      </div>
+                    </div>
+                  </div>
+                  <button
+                    onClick={async () => {
+                      if (deferredPrompt) {
+                        await deferredPrompt.prompt();
+                        setDeferredPrompt(null);
+                      } else {
+                        setShowInstallGuide((prev) => !prev);
+                      }
+                    }}
+                    className="px-3 py-1.5 rounded-xl bg-[#004730] text-white text-[10.5px] font-extrabold shrink-0 active:scale-95 transition-all cursor-pointer"
+                    type="button"
+                  >
+                    {deferredPrompt ? "Install" : showInstallGuide ? "Hide" : "How?"}
+                  </button>
+                </div>
+                {showInstallGuide && (
+                  <div className="rounded-xl bg-[#F4F1EA] px-3 py-2 text-[10.5px] text-slate-700 space-y-0.5">
+                    <div><strong>iPhone Safari:</strong> Tap <strong>Share (⎋)</strong> → <strong>Add to Home Screen</strong>.</div>
+                    <div><strong>Android Chrome:</strong> Tap <strong>⋮ Menu</strong> → <strong>Install App</strong>.</div>
+                  </div>
+                )}
+              </div>
+            )}
 
-          {/* EVEN BIGGER 2x2 SQUARE GRID MENU (1. Full Tour, 2. Have Ingr., 3. Know Craving, 4. Skip) */}
-          <div data-testid="onboarding-2x2-grid" className="grid grid-cols-2 gap-3.5">
-            <button
-              data-testid="onboarding-flow-full"
-              onClick={() => startFlow("full-tour")}
-              className="min-h-[148px] sm:min-h-[160px] p-4 rounded-[24px] text-white text-left flex flex-col justify-between gap-3 active:scale-[0.97] transition-all cursor-pointer shadow-lg"
-              style={{ backgroundColor: palette.primaryBg }}
-              type="button"
+            {/* Subtle Camera Permission Note */}
+            <div
+              data-testid="camera-permission-tip"
+              className="flex items-center justify-center gap-1.5 text-[10.5px] font-semibold text-slate-500 px-2"
             >
-              <div className="flex items-center justify-between w-full">
-                <span className="w-12 h-12 rounded-2xl bg-white/15 flex items-center justify-center text-2xl">🚀</span>
-                <span className="px-2 py-0.5 rounded-full bg-white/20 text-[9px] font-black uppercase">
-                  Best
-                </span>
-              </div>
-              <div>
-                <div className="text-[13.5px] font-black leading-tight">1. Full Tour</div>
-                <div className="text-[11px] text-white/85 leading-snug mt-1">
-                  Scan, Pantry, Cook &amp; Grocery
-                </div>
-              </div>
-            </button>
+              <span className="material-symbols-outlined text-sm text-[#EA580C]">photo_camera</span>
+              <span>
+                Tap <strong className="text-[#111315]">Allow Camera</strong> when prompted so AI Scan works.
+              </span>
+            </div>
 
-            <button
-              data-testid="onboarding-flow-dont-know"
-              onClick={() => startFlow("dont-know")}
-              className="min-h-[148px] sm:min-h-[160px] p-4 rounded-[24px] neo-raised-sm text-left flex flex-col justify-between gap-3 active:scale-[0.97] transition-all cursor-pointer"
-              type="button"
-            >
-              <span className="w-12 h-12 rounded-2xl neo-sunken flex items-center justify-center text-2xl">🥬</span>
-              <div>
-                <div className="text-[13.5px] font-black text-foreground leading-tight">
-                  2. Have Ingredients
-                </div>
-                <div className="text-[11px] text-muted leading-snug mt-1">
-                  Don&apos;t know what to cook
-                </div>
-              </div>
-            </button>
-
-            <button
-              data-testid="onboarding-flow-know-craving"
-              onClick={() => startFlow("know-craving")}
-              className="min-h-[148px] sm:min-h-[160px] p-4 rounded-[24px] neo-raised-sm text-left flex flex-col justify-between gap-3 active:scale-[0.97] transition-all cursor-pointer"
-              type="button"
-            >
-              <span className="w-12 h-12 rounded-2xl neo-sunken flex items-center justify-center text-2xl">🍜</span>
-              <div>
-                <div className="text-[13.5px] font-black text-foreground leading-tight">
-                  3. Know What to Cook
-                </div>
-                <div className="text-[11px] text-muted leading-snug mt-1">
-                  Explore 250 dishes &amp; shop
-                </div>
-              </div>
-            </button>
-
+            {/* Clean Skip Action */}
             <button
               data-testid="onboarding-flow-skip"
               onClick={() => onComplete()}
-              className="min-h-[148px] sm:min-h-[160px] p-4 rounded-[24px] neo-sunken text-left flex flex-col justify-between gap-3 active:scale-[0.97] transition-all cursor-pointer hover:bg-black/5"
+              className="w-full py-2.5 rounded-xl text-xs font-extrabold text-slate-500 hover:text-[#111315] hover:bg-black/5 active:scale-[0.99] transition-all cursor-pointer"
               type="button"
             >
-              <span className="w-12 h-12 rounded-2xl bg-white/75 flex items-center justify-center text-2xl">👋</span>
-              <div>
-                <div className="text-[13.5px] font-black text-foreground leading-tight">
-                  4. Skip Tour
-                </div>
-                <div className="text-[11px] text-muted leading-snug mt-1">
-                  Explore CincAI freely
-                </div>
-              </div>
+              Skip &amp; Explore Freely
             </button>
           </div>
         </div>

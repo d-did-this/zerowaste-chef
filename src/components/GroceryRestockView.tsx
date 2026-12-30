@@ -46,6 +46,7 @@ interface GroceryRestockViewProps {
   onGoToPantry: () => void;
   onStartMealLookup: () => void;
   showToast: (msg: string, action?: { label: string; onClick: () => void }) => void;
+  onOpenHelp?: () => void;
   themeId?: ThemeId;
 }
 
@@ -56,6 +57,7 @@ export default function GroceryRestockView({
   onGoToPantry,
   onStartMealLookup,
   showToast,
+  onOpenHelp,
   themeId = "pandan-hero",
 }: GroceryRestockViewProps) {
   const palette = getThemePalette(themeId);
@@ -344,42 +346,55 @@ export default function GroceryRestockView({
           </div>
         </div>
 
-        {/* Top Header Edit + Delete Mode Toggles */}
-        {groceryItems.length > 0 && (
-          <div className="flex items-center gap-1.5 shrink-0">
+        {/* Top Header Help (?) + Edit + Delete Mode Toggles */}
+        <div className="flex items-center gap-1.5 shrink-0">
+          {onOpenHelp && (
             <button
-              onClick={() => toggleHeaderMode("edit")}
-              className={`w-9 h-9 rounded-full flex items-center justify-center transition-all cursor-pointer ${
-                headerMode === "edit"
-                  ? "bg-[#004730] text-white shadow-sm"
-                  : "neo-raised-sm text-[#004730] hover:scale-105 active:scale-95"
-              }`}
-              title={headerMode === "edit" ? "Done Editing" : "Edit Items"}
-              aria-label={headerMode === "edit" ? "Done Editing" : "Edit Items"}
+              onClick={onOpenHelp}
+              className="w-9 h-9 rounded-full neo-raised-sm flex items-center justify-center text-foreground hover:text-[#004730] active:scale-95 transition-all cursor-pointer"
+              title="How Grocery Works"
+              aria-label="How Grocery Works"
               type="button"
             >
-              <span className="material-symbols-outlined text-base">
-                {headerMode === "edit" ? "check" : "edit"}
-              </span>
+              <span className="material-symbols-outlined text-base">help</span>
             </button>
+          )}
+          {groceryItems.length > 0 && (
+            <>
+              <button
+                onClick={() => toggleHeaderMode("edit")}
+                className={`w-9 h-9 rounded-full flex items-center justify-center transition-all cursor-pointer ${
+                  headerMode === "edit"
+                    ? "bg-[#004730] text-white shadow-sm"
+                    : "neo-raised-sm text-[#004730] hover:scale-105 active:scale-95"
+                }`}
+                title={headerMode === "edit" ? "Done Editing" : "Edit Items"}
+                aria-label={headerMode === "edit" ? "Done Editing" : "Edit Items"}
+                type="button"
+              >
+                <span className="material-symbols-outlined text-base">
+                  {headerMode === "edit" ? "check" : "edit"}
+                </span>
+              </button>
 
-            <button
-              onClick={() => toggleHeaderMode("delete")}
-              className={`w-9 h-9 rounded-full flex items-center justify-center transition-all cursor-pointer ${
-                headerMode === "delete"
-                  ? "bg-rose-600 text-white shadow-sm"
-                  : "neo-raised-sm text-muted hover:text-rose-600 active:scale-95"
-              }`}
-              title={headerMode === "delete" ? "Done Deleting" : "Manage / Delete Items"}
-              aria-label={headerMode === "delete" ? "Done Deleting" : "Manage / Delete Items"}
-              type="button"
-            >
-              <span className="material-symbols-outlined text-base">
-                {headerMode === "delete" ? "check" : "delete_sweep"}
-              </span>
-            </button>
-          </div>
-        )}
+              <button
+                onClick={() => toggleHeaderMode("delete")}
+                className={`w-9 h-9 rounded-full flex items-center justify-center transition-all cursor-pointer ${
+                  headerMode === "delete"
+                    ? "bg-rose-600 text-white shadow-sm"
+                    : "neo-raised-sm text-muted hover:text-rose-600 active:scale-95"
+                }`}
+                title={headerMode === "delete" ? "Done Deleting" : "Manage / Delete Items"}
+                aria-label={headerMode === "delete" ? "Done Deleting" : "Manage / Delete Items"}
+                type="button"
+              >
+                <span className="material-symbols-outlined text-base">
+                  {headerMode === "delete" ? "check" : "delete_sweep"}
+                </span>
+              </button>
+            </>
+          )}
+        </div>
       </header>
 
       <div
@@ -715,10 +730,10 @@ export default function GroceryRestockView({
               <span className="material-symbols-outlined text-3xl">shopping_bag</span>
             </div>
             <h3 className="text-sm font-extrabold text-foreground mb-1">
-              Your Grocery List Is Clear
+              All stocked up, nothing to buy!
             </h3>
             <p className="text-[11px] text-muted leading-relaxed max-w-xs">
-              Tap the floating + button below to add custom groceries, or tap Shop Missing on any recipe to pull exact amounts.
+              Tap &quot;Shop Missing&quot; on any dish you&apos;re craving, or hit + below to add your own barang dapur.
             </p>
           </div>
         ) : (
