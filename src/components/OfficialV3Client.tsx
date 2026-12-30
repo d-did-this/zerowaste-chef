@@ -3657,7 +3657,7 @@ export default function OfficialV3Client({
 
           // Center X of the active slot in a 500-unit wide SVG (slots at 50, 150, 250, 350, 450)
           const cx = activeNavIdx * 100 + 50;
-          const notchPath = `M 0 18 Q 0 0 22 0 L ${cx - 56} 0 C ${cx - 34} 0 ${cx - 32} 36 ${cx} 36 C ${cx + 32} 36 ${cx + 34} 0 ${cx + 56} 0 L 478 0 Q 500 0 500 18 L 500 66 Q 500 84 478 84 L 22 84 Q 0 84 0 66 Z`;
+          const notchPath = `M 0 20 Q 0 0 24 0 L ${cx - 64} 0 C ${cx - 38} 0 ${cx - 36} 46 ${cx} 46 C ${cx + 36} 46 ${cx + 38} 0 ${cx + 64} 0 L 476 0 Q 500 0 500 20 L 500 66 Q 500 84 476 84 L 24 84 Q 0 84 0 66 Z`;
 
           return (
             <nav className="relative mt-5 mb-1 mx-1 h-[66px] shrink-0 z-40 overflow-visible select-none">
@@ -3677,10 +3677,26 @@ export default function OfficialV3Client({
                   70% { transform: rotate(8deg); }
                   100% { transform: rotate(0deg); }
                 }
-                @keyframes cartBounce {
-                  0% { transform: translateX(-5px) rotate(-6deg); }
-                  55% { transform: translateX(3px) rotate(4deg); }
-                  100% { transform: translateX(0) rotate(0deg); }
+                @keyframes cartRace {
+                  0% { transform: translateX(-14px) skewX(-14deg); opacity: 0.3; }
+                  55% { transform: translateX(3px) skewX(6deg); opacity: 1; }
+                  80% { transform: translateX(-1px) skewX(-2deg); }
+                  100% { transform: translateX(0) skewX(0deg); }
+                }
+                @keyframes cartSmoke {
+                  0% { transform: translateX(0) scale(0.4); opacity: 0; }
+                  30% { transform: translateX(-4px) scale(1); opacity: 0.9; }
+                  100% { transform: translateX(-12px) translateY(-3px) scale(1.4); opacity: 0; }
+                }
+                @keyframes fridgeDoorSwing {
+                  0% { transform: scaleX(1) skewY(0deg); }
+                  40% { transform: scaleX(0.32) skewY(-12deg); }
+                  75% { transform: scaleX(0.38) skewY(-10deg); }
+                  100% { transform: scaleX(1) skewY(0deg); }
+                }
+                @keyframes fridgeGlow {
+                  0%, 100% { opacity: 0; }
+                  40%, 75% { opacity: 1; }
                 }
                 @keyframes gearCW {
                   from { transform: rotate(0deg); }
@@ -3690,36 +3706,37 @@ export default function OfficialV3Client({
                   from { transform: rotate(0deg); }
                   to { transform: rotate(-180deg); }
                 }
-                @keyframes fridgePop {
-                  0% { transform: scale(0.92); }
-                  45% { transform: scale(1.12) rotate(-6deg); }
-                  80% { transform: scale(1.04) rotate(4deg); }
-                  100% { transform: scale(1); }
-                }
                 .svg-laser { animation: laserSweep 1.1s ease-in-out infinite; }
                 .svg-steam-1 { animation: steamRise 1.1s ease-out infinite; }
                 .svg-steam-2 { animation: steamRise 1.1s ease-out 0.35s infinite; }
                 .svg-pan { transform-origin: 12px 15px; animation: panToss 520ms cubic-bezier(0.34,1.56,0.64,1); }
-                .svg-cart { animation: cartBounce 480ms cubic-bezier(0.34,1.56,0.64,1); }
-                .svg-fridge { transform-origin: 12px 12px; animation: fridgePop 480ms cubic-bezier(0.34,1.56,0.64,1); }
+                .svg-cart-race { animation: cartRace 560ms cubic-bezier(0.22,1,0.36,1) forwards; }
+                .svg-smoke-1 { animation: cartSmoke 560ms ease-out forwards; }
+                .svg-smoke-2 { animation: cartSmoke 560ms ease-out 100ms forwards; }
+                .svg-fridge-door { transform-origin: 5px 12px; animation: fridgeDoorSwing 780ms cubic-bezier(0.34,1.3,0.64,1) forwards; }
+                .svg-fridge-glow { animation: fridgeGlow 780ms ease-in-out forwards; }
                 .svg-gear-cw { transform-origin: 9.5px 14.5px; animation: gearCW 650ms cubic-bezier(0.34,1.3,0.64,1); }
                 .svg-gear-ccw { transform-origin: 16.5px 8.5px; animation: gearCCW 650ms cubic-bezier(0.34,1.3,0.64,1); }
               `}</style>
 
-              {/* Real Curved SVG Notch Bar */}
+              {/* Real Curved SVG Notch Bar with Soft Neumorphism */}
               <svg
-                className="absolute inset-0 w-full h-full pointer-events-none drop-shadow-[0_10px_22px_rgba(0,0,0,0.12)]"
+                className="absolute inset-0 w-full h-full pointer-events-none"
+                style={{
+                  filter:
+                    "drop-shadow(0px -3px 6px rgba(255,255,255,0.82)) drop-shadow(0px 8px 16px rgba(163,177,198,0.58))",
+                }}
                 viewBox="0 0 500 84"
                 preserveAspectRatio="none"
               >
                 <path
                   d={notchPath}
-                  fill="#FFFFFF"
+                  fill="var(--zw-bg, #E0E5EC)"
                   style={{ transition: "d 360ms cubic-bezier(0.34, 1.38, 0.64, 1)" }}
                 />
               </svg>
 
-              {/* Sliding Floating Active Circle */}
+              {/* Sliding Floating Active Circle (Neumorphic Raised) */}
               <div
                 aria-hidden="true"
                 className="pointer-events-none absolute top-0 left-0 h-full flex items-start justify-center z-10"
@@ -3730,10 +3747,10 @@ export default function OfficialV3Client({
                 }}
               >
                 <div
-                  className={`-mt-6 w-[52px] h-[52px] rounded-full shadow-[0_10px_22px_rgba(0,71,48,0.35)] transition-colors duration-300 ${
+                  className={`-mt-6 w-[52px] h-[52px] rounded-full transition-colors duration-300 ${
                     activeNavIdx === 2
-                      ? "bg-[#EA580C] shadow-[0_10px_24px_rgba(234,88,12,0.42)]"
-                      : "bg-[#004730]"
+                      ? "bg-[#EA580C] shadow-[0_10px_22px_rgba(234,88,12,0.42),-4px_-4px_10px_rgba(255,255,255,0.75)]"
+                      : "bg-[#004730] shadow-[0_10px_22px_rgba(0,71,48,0.38),-4px_-4px_10px_rgba(255,255,255,0.75)]"
                   }`}
                 />
               </div>
@@ -3751,7 +3768,7 @@ export default function OfficialV3Client({
                   className="relative h-full flex flex-col items-center justify-center cursor-pointer"
                   type="button"
                 >
-                  <div className={`transition-transform duration-300 ${activeNavIdx === 0 ? "-translate-y-[21px]" : "translate-y-0"}`}>
+                  <div className={`transition-transform duration-300 ${activeNavIdx === 0 ? "-translate-y-[25px]" : "translate-y-0"}`}>
                     <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke={activeNavIdx === 0 ? "#FFFFFF" : "#94A3B8"} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
                       <path d="M4 8V6a2 2 0 0 1 2-2h2" />
                       <path d="M16 4h2a2 2 0 0 1 2 2v2" />
@@ -3782,12 +3799,20 @@ export default function OfficialV3Client({
                       {navDockPulse.badgeText}
                     </span>
                   )}
-                  <div key={activeNavIdx === 1 ? "f-on" : "f-off"} className={`transition-transform duration-300 ${activeNavIdx === 1 ? "-translate-y-[21px]" : "translate-y-0"}`}>
-                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke={activeNavIdx === 1 ? "#FFFFFF" : "#94A3B8"} strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" className={activeNavIdx === 1 ? "svg-fridge" : ""}>
+                  <div key={activeNavIdx === 1 ? "f-on" : "f-off"} className={`transition-transform duration-300 ${activeNavIdx === 1 ? "-translate-y-[25px]" : "translate-y-0"}`}>
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke={activeNavIdx === 1 ? "#FFFFFF" : "#94A3B8"} strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
+                      {/* Fridge Interior Glow & Shelves (visible when door opens!) */}
+                      <rect x="5" y="3" width="14" height="18" rx="3" fill={activeNavIdx === 1 ? "#FDE047" : "none"} fillOpacity="0.35" className={activeNavIdx === 1 ? "svg-fridge-glow" : "opacity-0"} />
+                      <line x1="7" y1="14" x2="17" y2="14" stroke="#FDE047" strokeWidth="1.5" className={activeNavIdx === 1 ? "svg-fridge-glow" : "opacity-0"} />
+                      {/* Fridge Outer Body */}
                       <rect x="5" y="3" width="14" height="18" rx="3" />
-                      <line x1="5" y1="10" x2="19" y2="10" />
-                      <line x1="9" y1="6.5" x2="9" y2="7.5" stroke={activeNavIdx === 1 ? "#34D399" : "#94A3B8"} strokeWidth="2.4" />
-                      <line x1="9" y1="13" x2="9" y2="16" stroke={activeNavIdx === 1 ? "#34D399" : "#94A3B8"} strokeWidth="2.4" />
+                      {/* Swinging Fridge Door */}
+                      <g className={activeNavIdx === 1 ? "svg-fridge-door" : ""}>
+                        <rect x="5" y="3" width="14" height="18" rx="3" fill={activeNavIdx === 1 ? "#004730" : "none"} />
+                        <line x1="5" y1="10" x2="19" y2="10" />
+                        <line x1="9" y1="6.5" x2="9" y2="7.5" stroke={activeNavIdx === 1 ? "#34D399" : "#94A3B8"} strokeWidth="2.4" />
+                        <line x1="9" y1="13" x2="9" y2="16" stroke={activeNavIdx === 1 ? "#34D399" : "#94A3B8"} strokeWidth="2.4" />
+                      </g>
                     </svg>
                   </div>
                   <span className={`text-[9.5px] font-extrabold leading-none mt-1 ${activeNavIdx === 1 ? "text-[#004730]" : "text-slate-400"}`}>
@@ -3806,7 +3831,7 @@ export default function OfficialV3Client({
                   className="relative h-full flex flex-col items-center justify-center cursor-pointer"
                   type="button"
                 >
-                  <div key={activeNavIdx === 2 ? "c-on" : "c-off"} className={`transition-transform duration-300 ${activeNavIdx === 2 ? "-translate-y-[21px]" : "translate-y-0"}`}>
+                  <div key={activeNavIdx === 2 ? "c-on" : "c-off"} className={`transition-transform duration-300 ${activeNavIdx === 2 ? "-translate-y-[25px]" : "translate-y-0"}`}>
                     <svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke={activeNavIdx === 2 ? "#FFFFFF" : "#EA580C"} strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
                       <path d="M8 7c0-1.5 1-2 1-3" className={activeNavIdx === 2 ? "svg-steam-1" : ""} stroke={activeNavIdx === 2 ? "#FDE047" : "#EA580C"} />
                       <path d="M13 7c0-1.5 1-2 1-3" className={activeNavIdx === 2 ? "svg-steam-2" : ""} stroke={activeNavIdx === 2 ? "#FDE047" : "#EA580C"} />
@@ -3838,18 +3863,33 @@ export default function OfficialV3Client({
                       {navDockPulse.badgeText}
                     </span>
                   )}
-                  <div key={activeNavIdx === 3 ? "g-on" : "g-off"} className={`transition-transform duration-300 ${activeNavIdx === 3 ? "-translate-y-[21px]" : "translate-y-0"}`}>
-                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke={activeNavIdx === 3 ? "#FFFFFF" : "#94A3B8"} strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" className={activeNavIdx === 3 ? "svg-cart" : ""}>
-                      <circle cx="9" cy="20" r="1.5" fill={activeNavIdx === 3 ? "#34D399" : "#94A3B8"} />
-                      <circle cx="17" cy="20" r="1.5" fill={activeNavIdx === 3 ? "#34D399" : "#94A3B8"} />
-                      <path d="M2 4h3l2.2 10.5a1.5 1.5 0 0 0 1.5 1.2h8.6a1.5 1.5 0 0 0 1.4-1.1L20.5 8H6" />
+                  <div key={activeNavIdx === 3 ? "g-on" : "g-off"} className={`transition-transform duration-300 ${activeNavIdx === 3 ? "-translate-y-[25px]" : "translate-y-0"}`}>
+                    <svg width="26" height="24" viewBox="0 0 26 24" fill="none" stroke={activeNavIdx === 3 ? "#FFFFFF" : "#94A3B8"} strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" overflow="visible">
+                      {/* Speed Smoke Puffs Trailing Behind Cart */}
+                      {activeNavIdx === 3 && (
+                        <>
+                          <circle cx="5" cy="18" r="2.2" fill="#E2E8F0" stroke="none" className="svg-smoke-1" />
+                          <circle cx="2" cy="15" r="1.6" fill="#CBD5E1" stroke="none" className="svg-smoke-2" />
+                        </>
+                      )}
+                      <g className={activeNavIdx === 3 ? "svg-cart-race" : ""}>
+                        <circle cx="10" cy="20" r="1.5" fill={activeNavIdx === 3 ? "#34D399" : "#94A3B8"} />
+                        <circle cx="18" cy="20" r="1.5" fill={activeNavIdx === 3 ? "#34D399" : "#94A3B8"} />
+                        <path d="M3 4h3l2.2 10.5a1.5 1.5 0 0 0 1.5 1.2h8.6a1.5 1.5 0 0 0 1.4-1.1L21.5 8H7" />
+                      </g>
                     </svg>
                   </div>
                   <span className={`text-[9.5px] font-extrabold leading-none mt-1 ${activeNavIdx === 3 ? "text-[#004730]" : "text-slate-400"}`}>
                     Grocery
                   </span>
                   {pendingGroceryCount > 0 && (
-                    <span className="text-[8px] font-extrabold px-1.5 rounded-full bg-[#EA580C] text-white absolute top-1.5 right-1.5 shadow-xs">
+                    <span
+                      className={`text-[9px] font-black min-w-[18px] h-[18px] px-1 rounded-full bg-[#EA580C] text-white flex items-center justify-center absolute shadow-md border-2 border-white transition-all duration-300 z-30 ${
+                        activeNavIdx === 3
+                          ? "-top-[24px] right-2 scale-105"
+                          : "top-1.5 right-1.5 scale-100"
+                      }`}
+                    >
                       {pendingGroceryCount}
                     </span>
                   )}
@@ -3865,7 +3905,7 @@ export default function OfficialV3Client({
                   className="relative h-full flex flex-col items-center justify-center cursor-pointer"
                   type="button"
                 >
-                  <div key={activeNavIdx === 4 ? "s-on" : "s-off"} className={`transition-transform duration-300 ${activeNavIdx === 4 ? "-translate-y-[21px]" : "translate-y-0"}`}>
+                  <div key={activeNavIdx === 4 ? "s-on" : "s-off"} className={`transition-transform duration-300 ${activeNavIdx === 4 ? "-translate-y-[25px]" : "translate-y-0"}`}>
                     <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke={activeNavIdx === 4 ? "#FFFFFF" : "#94A3B8"} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                       <g className={activeNavIdx === 4 ? "svg-gear-cw" : ""}>
                         <circle cx="9.5" cy="14.5" r="3" />

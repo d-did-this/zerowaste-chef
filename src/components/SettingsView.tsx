@@ -15,6 +15,25 @@ interface SettingsViewProps {
   showToast: (msg: string) => void;
 }
 
+const RECIPE_SOURCES = [
+  { name: "Saji.my", url: "https://saji.my", count: 61 },
+  { name: "Huang Kitchen", url: "https://huangkitchen.com", count: 60 },
+  { name: "MyResipi", url: "https://myresipi.com", count: 46 },
+  { name: "Rasa.my", url: "https://www.rasa.my", count: 22 },
+  { name: "Resepi Che Nom", url: "https://resepichenom.com", count: 15 },
+  { name: "What To Cook Today", url: "https://whattocooktoday.com", count: 14 },
+  { name: "Roti n Rice", url: "https://www.rotinrice.com", count: 7 },
+  { name: "Ajinomoto Malaysia", url: "https://www.ajinomoto.com.my", count: 7 },
+  { name: "Malaysian Chinese Kitchen", url: "https://www.malaysianchinesekitchen.com", count: 6 },
+  { name: "Nyonya Cooking", url: "https://www.nyonyacooking.com", count: 1 },
+  { name: "Sarawak Fruit", url: "https://sarawakfruit.com.my", count: 1 },
+  { name: "Sesudu", url: "https://www.sesudu.com", count: 1 },
+  { name: "Periuk.my", url: "https://www.periuk.my", count: 1 },
+  { name: "I Love Borneo", url: "https://www.iloveborneo.my", count: 1 },
+  { name: "Bakeomaniac", url: "https://bakeomaniac.com", count: 1 },
+  { name: "MyKitchen101en", url: "https://mykitchen101en.com", count: 1 },
+];
+
 const FAQ_ITEMS = [
   {
     q: "How does the 3-Tier Hybrid AI Scanner work?",
@@ -54,6 +73,7 @@ export default function SettingsView({
     return localStorage.getItem("cincai_unit_style") === "metric" ? "metric" : "local";
   });
   const [openFaq, setOpenFaq] = useState<number | null>(0);
+  const [showSources, setShowSources] = useState<boolean>(false);
   const [confirmReset, setConfirmReset] = useState<"pantry" | "grocery" | null>(null);
 
   const toggleSfx = () => {
@@ -100,46 +120,132 @@ export default function SettingsView({
 
       {/* Scrollable Body */}
       <div className="flex-1 overflow-y-auto no-scrollbar px-3.5 py-3 flex flex-col gap-4 pb-24">
-        {/* 1. Kitchen Stats Hero Card */}
-        <section className="rounded-3xl bg-[#004730] text-white p-4 shadow-md flex flex-col gap-3">
+        {/* 1. Pure Soft Neumorphic Kitchen Stats Hero Card */}
+        <section className="rounded-3xl neo-raised p-4 flex flex-col gap-3.5">
           <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2.5">
-              <img
-                src="/cincai-logo.png"
-                alt="CincAI Chef"
-                className="w-10 h-10 rounded-xl bg-white/10 object-cover"
-              />
+            <div className="flex items-center gap-3">
+              <div className="w-11 h-11 rounded-2xl neo-raised-sm bg-[#EA580C] p-0.5 shrink-0 overflow-hidden">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src="/icons/icon-192.png"
+                  alt="CincAI Chef"
+                  className="w-full h-full rounded-[12px] object-cover"
+                />
+              </div>
               <div>
-                <h2 className="text-sm font-extrabold leading-tight">CincAI Chef</h2>
-                <p className="text-[10px] text-emerald-200 font-semibold">
+                <h2 className="text-sm font-black text-foreground leading-tight">CincAI Chef</h2>
+                <p className="text-[10.5px] text-[#006948] font-bold">
                   Zero-Waste Malaysian Kitchen
                 </p>
               </div>
             </div>
-            <span className="px-2 py-0.5 rounded-full bg-amber-400 text-[#142419] text-[9px] font-black uppercase">
+            <span className="px-2.5 py-1 rounded-full neo-sunken text-[#004730] text-[9px] font-black uppercase">
               SDG 12.3
             </span>
           </div>
 
-          <div className="grid grid-cols-3 gap-2">
-            <div className="rounded-2xl bg-white/10 p-2.5 text-center">
-              <div className="text-base font-black leading-none">{pantryCount}</div>
-              <div className="text-[9px] text-emerald-200 font-bold mt-1">Pantry Items</div>
+          <div className="grid grid-cols-3 gap-2.5">
+            <div className="rounded-2xl neo-sunken p-2.5 text-center">
+              <div className="text-base font-black text-[#004730] leading-none">{pantryCount}</div>
+              <div className="text-[9px] text-[#006948] font-bold mt-1">Pantry Items</div>
             </div>
-            <div className="rounded-2xl bg-white/10 p-2.5 text-center">
-              <div className="text-base font-black leading-none">{groceryCount}</div>
-              <div className="text-[9px] text-emerald-200 font-bold mt-1">To Buy</div>
+            <div className="rounded-2xl neo-sunken p-2.5 text-center">
+              <div className="text-base font-black text-[#EA580C] leading-none">{groceryCount}</div>
+              <div className="text-[9px] text-[#EA580C] font-bold mt-1">To Buy</div>
             </div>
-            <div className="rounded-2xl bg-white/10 p-2.5 text-center">
-              <div className="text-base font-black leading-none">250+</div>
-              <div className="text-[9px] text-emerald-200 font-bold mt-1">Local Dishes</div>
+            <div className="rounded-2xl neo-sunken p-2.5 text-center">
+              <div className="text-base font-black text-[#0D9488] leading-none">250+</div>
+              <div className="text-[9px] text-[#0D9488] font-bold mt-1">Local Dishes</div>
             </div>
           </div>
         </section>
 
-        {/* 2. Theme Studio with Live Mini-UI Previews */}
+        {/* 2. TOP-MOST FEATURED: Pure Neumorphic Interactive App Tour + Recipe Sources */}
+        <section className="flex flex-col gap-2.5">
+          <button
+            type="button"
+            onClick={onReplayOnboarding}
+            className="w-full neo-raised rounded-2xl p-3.5 flex items-center justify-between gap-3 text-left active:scale-[0.98] transition-all cursor-pointer"
+          >
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="w-10 h-10 rounded-xl bg-[#EA580C] text-white shadow-sm flex items-center justify-center shrink-0">
+                <span className="material-symbols-outlined text-xl">explore</span>
+              </div>
+              <div className="min-w-0">
+                <div className="flex items-center gap-1.5">
+                  <span className="text-xs font-extrabold text-foreground">
+                    Start Interactive App Tour
+                  </span>
+                  <span className="px-1.5 py-0.5 rounded-full bg-[#EA580C]/15 text-[#EA580C] text-[8.5px] font-black uppercase">
+                    60s Guide
+                  </span>
+                </div>
+                <div className="text-[10.5px] text-muted font-medium mt-0.5">
+                  Step-by-step walkthrough of all 4 kitchen modules
+                </div>
+              </div>
+            </div>
+            <span className="material-symbols-outlined text-[#EA580C] shrink-0">chevron_right</span>
+          </button>
+
+          {/* Dedicated Verified Recipe Sources Button + Expandable List */}
+          <div className="neo-raised rounded-2xl overflow-hidden border-l-4 border-[#004730]">
+            <button
+              type="button"
+              onClick={() => setShowSources((prev) => !prev)}
+              className="w-full p-3.5 flex items-center justify-between gap-3 text-left cursor-pointer"
+            >
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="w-10 h-10 rounded-xl bg-[#004730] text-white shadow-sm flex items-center justify-center shrink-0">
+                  <span className="material-symbols-outlined text-xl">menu_book</span>
+                </div>
+                <div className="min-w-0">
+                  <div className="flex items-center gap-1.5">
+                    <span className="text-xs font-extrabold text-foreground">
+                      Verified Recipe Sources
+                    </span>
+                    <span className="px-1.5 py-0.5 rounded-full bg-[#004730]/15 text-[#004730] text-[8.5px] font-black uppercase">
+                      16 Sites
+                    </span>
+                  </div>
+                  <div className="text-[10.5px] text-muted font-medium mt-0.5">
+                    0% AI-generated · 250 local Malaysian recipes
+                  </div>
+                </div>
+              </div>
+              <span
+                className={`material-symbols-outlined text-[#004730] transition-transform duration-200 shrink-0 ${
+                  showSources ? "rotate-180" : ""
+                }`}
+              >
+                expand_more
+              </span>
+            </button>
+
+            {showSources && (
+              <div className="px-3.5 pb-3.5 pt-1 grid grid-cols-2 gap-1.5 border-t border-black/5">
+                {RECIPE_SOURCES.map((src) => (
+                  <a
+                    key={src.name}
+                    href={src.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="rounded-xl neo-sunken px-2.5 py-1.5 flex items-center justify-between gap-1 text-[10px] font-bold text-foreground hover:text-[#004730] transition-colors"
+                  >
+                    <span className="truncate">{src.name}</span>
+                    <span className="text-[9px] font-black text-[#006948] shrink-0">
+                      {src.count}
+                    </span>
+                  </a>
+                ))}
+              </div>
+            )}
+          </div>
+        </section>
+
+        {/* 3. Theme Studio with Soft Neumorphism & Live Mini-UI Previews */}
         <section className="flex flex-col gap-2">
-          <span className="text-[10.5px] font-extrabold uppercase tracking-wider text-slate-500 px-1">
+          <span className="text-[10.5px] font-extrabold uppercase tracking-wider text-muted px-1">
             Theme Studio
           </span>
           <div className="grid grid-cols-2 gap-2.5">
@@ -151,10 +257,10 @@ export default function SettingsView({
                   key={t.id}
                   type="button"
                   onClick={() => onSelectTheme(t.id)}
-                  className={`rounded-2xl p-2.5 text-left transition-all cursor-pointer bg-white border flex flex-col gap-2 ${
+                  className={`rounded-2xl p-2.5 text-left transition-all cursor-pointer flex flex-col gap-2 ${
                     isSelected
-                      ? "border-[#004730] ring-2 ring-[#004730]/20 shadow-sm"
-                      : "border-slate-200/80 hover:border-slate-300 active:scale-[0.98]"
+                      ? "neo-sunken ring-2 ring-[#004730]"
+                      : "neo-raised-sm hover:translate-y-[-1px] active:scale-[0.98]"
                   }`}
                 >
                   {/* Mini UI Preview */}
@@ -172,7 +278,7 @@ export default function SettingsView({
                     </div>
                   </div>
                   <div className="flex items-center justify-between gap-1">
-                    <span className="text-[11px] font-extrabold text-[#111315] truncate">
+                    <span className="text-[11px] font-extrabold text-foreground truncate">
                       {t.name}
                     </span>
                     {isSelected && (
@@ -187,29 +293,29 @@ export default function SettingsView({
           </div>
         </section>
 
-        {/* 3. Kitchen Preferences */}
+        {/* 4. Kitchen Preferences (Neumorphic Card) */}
         <section className="flex flex-col gap-2">
-          <span className="text-[10.5px] font-extrabold uppercase tracking-wider text-slate-500 px-1">
+          <span className="text-[10.5px] font-extrabold uppercase tracking-wider text-muted px-1">
             Kitchen Preferences
           </span>
-          <div className="bg-white rounded-2xl border border-slate-200/80 divide-y divide-slate-100 overflow-hidden shadow-xs">
+          <div className="neo-raised rounded-2xl divide-y divide-black/5 overflow-hidden">
             {/* Sound Effects */}
             <button
               type="button"
               onClick={toggleSfx}
-              className="w-full p-3 flex items-center justify-between gap-3 text-left cursor-pointer"
+              className="w-full p-3.5 flex items-center justify-between gap-3 text-left cursor-pointer active:opacity-85 transition-opacity"
             >
-              <div className="flex items-center gap-2.5 min-w-0">
-                <div className={`w-8 h-8 rounded-xl flex items-center justify-center ${sfxOn ? "bg-[#004730] text-white" : "bg-slate-100 text-slate-500"}`}>
-                  <span className="material-symbols-outlined text-base">{sfxOn ? "volume_up" : "volume_off"}</span>
+              <div className="flex items-center gap-3 min-w-0">
+                <div className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 transition-all ${sfxOn ? "neo-sunken text-[#004730]" : "neo-raised-sm text-muted"}`}>
+                  <span className="material-symbols-outlined text-lg">{sfxOn ? "volume_up" : "volume_off"}</span>
                 </div>
                 <div>
-                  <div className="text-xs font-extrabold text-[#111315]">Sound Effects</div>
-                  <div className="text-[10px] text-slate-500 font-medium">Tactile taps &amp; cooking timer chimes</div>
+                  <div className="text-xs font-extrabold text-foreground">Sound Effects</div>
+                  <div className="text-[10px] text-muted font-medium">Tactile taps &amp; cooking timer chimes</div>
                 </div>
               </div>
-              <span className={`w-10 h-5.5 rounded-full p-0.5 transition-colors flex items-center shrink-0 ${sfxOn ? "bg-[#006948] justify-end" : "bg-slate-300 justify-start"}`}>
-                <span className="w-4.5 h-4.5 rounded-full bg-white shadow-sm block" />
+              <span className={`w-11 h-6 rounded-full p-0.5 transition-all flex items-center shrink-0 neo-sunken ${sfxOn ? "justify-end" : "justify-start"}`}>
+                <span className={`w-5 h-5 rounded-full shadow-sm block transition-colors ${sfxOn ? "bg-[#004730]" : "bg-slate-400/70"}`} />
               </span>
             </button>
 
@@ -217,45 +323,45 @@ export default function SettingsView({
             <button
               type="button"
               onClick={toggleSmartHints}
-              className="w-full p-3 flex items-center justify-between gap-3 text-left cursor-pointer"
+              className="w-full p-3.5 flex items-center justify-between gap-3 text-left cursor-pointer active:opacity-85 transition-opacity"
             >
-              <div className="flex items-center gap-2.5 min-w-0">
-                <div className={`w-8 h-8 rounded-xl flex items-center justify-center ${smartHints ? "bg-[#EA580C] text-white" : "bg-slate-100 text-slate-500"}`}>
-                  <span className="material-symbols-outlined text-base">tips_and_updates</span>
+              <div className="flex items-center gap-3 min-w-0">
+                <div className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 transition-all ${smartHints ? "neo-sunken text-[#EA580C]" : "neo-raised-sm text-muted"}`}>
+                  <span className="material-symbols-outlined text-lg">tips_and_updates</span>
                 </div>
                 <div>
-                  <div className="text-xs font-extrabold text-[#111315]">Smart Scanner Tips</div>
-                  <div className="text-[10px] text-slate-500 font-medium">Suggest Batch, Barcode or Manual mode</div>
+                  <div className="text-xs font-extrabold text-foreground">Smart Scanner Tips</div>
+                  <div className="text-[10px] text-muted font-medium">Suggest Batch, Barcode or Manual mode</div>
                 </div>
               </div>
-              <span className={`w-10 h-5.5 rounded-full p-0.5 transition-colors flex items-center shrink-0 ${smartHints ? "bg-[#EA580C] justify-end" : "bg-slate-300 justify-start"}`}>
-                <span className="w-4.5 h-4.5 rounded-full bg-white shadow-sm block" />
+              <span className={`w-11 h-6 rounded-full p-0.5 transition-all flex items-center shrink-0 neo-sunken ${smartHints ? "justify-end" : "justify-start"}`}>
+                <span className={`w-5 h-5 rounded-full shadow-sm block transition-colors ${smartHints ? "bg-[#EA580C]" : "bg-slate-400/70"}`} />
               </span>
             </button>
 
             {/* Unit Style */}
-            <div className="p-3 flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2.5 min-w-0">
-                <div className="w-8 h-8 rounded-xl bg-amber-100 text-amber-800 flex items-center justify-center shrink-0">
-                  <span className="material-symbols-outlined text-base">scale</span>
+            <div className="p-3.5 flex items-center justify-between gap-2">
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="w-9 h-9 rounded-xl neo-sunken text-amber-700 flex items-center justify-center shrink-0">
+                  <span className="material-symbols-outlined text-lg">scale</span>
                 </div>
                 <div>
-                  <div className="text-xs font-extrabold text-[#111315]">Default Units</div>
-                  <div className="text-[10px] text-slate-500 font-medium">Local (biji/ikat) or Metric</div>
+                  <div className="text-xs font-extrabold text-foreground">Default Units</div>
+                  <div className="text-[10px] text-muted font-medium">Local (biji/ikat) or Metric</div>
                 </div>
               </div>
-              <div className="flex bg-slate-100 p-0.5 rounded-xl shrink-0">
+              <div className="flex neo-sunken p-1 rounded-xl shrink-0 gap-1">
                 <button
                   type="button"
                   onClick={() => switchUnitStyle("local")}
-                  className={`px-2.5 py-1 rounded-lg text-[10px] font-extrabold cursor-pointer transition-all ${unitStyle === "local" ? "bg-[#004730] text-white shadow-xs" : "text-slate-600"}`}
+                  className={`px-2.5 py-1 rounded-lg text-[10px] font-extrabold cursor-pointer transition-all ${unitStyle === "local" ? "neo-raised-sm text-[#004730]" : "text-muted"}`}
                 >
                   MY
                 </button>
                 <button
                   type="button"
                   onClick={() => switchUnitStyle("metric")}
-                  className={`px-2.5 py-1 rounded-lg text-[10px] font-extrabold cursor-pointer transition-all ${unitStyle === "metric" ? "bg-[#004730] text-white shadow-xs" : "text-slate-600"}`}
+                  className={`px-2.5 py-1 rounded-lg text-[10px] font-extrabold cursor-pointer transition-all ${unitStyle === "metric" ? "neo-raised-sm text-[#004730]" : "text-muted"}`}
                 >
                   g/ml
                 </button>
@@ -264,39 +370,12 @@ export default function SettingsView({
           </div>
         </section>
 
-        {/* 4. Guide & Recipe Sources */}
+        {/* 5. Quick FAQ Accordion (Neumorphic) */}
         <section className="flex flex-col gap-2">
-          <span className="text-[10.5px] font-extrabold uppercase tracking-wider text-slate-500 px-1">
-            Guide &amp; Sources
-          </span>
-          <button
-            type="button"
-            onClick={onReplayOnboarding}
-            className="w-full bg-white rounded-2xl p-3.5 border border-slate-200/80 shadow-xs flex items-center justify-between gap-3 text-left hover:border-[#004730]/40 active:scale-[0.99] transition-all cursor-pointer"
-          >
-            <div className="flex items-center gap-3 min-w-0">
-              <div className="w-10 h-10 rounded-xl bg-emerald-50 text-[#004730] flex items-center justify-center shrink-0">
-                <span className="material-symbols-outlined text-xl">menu_book</span>
-              </div>
-              <div className="min-w-0">
-                <div className="text-xs font-extrabold text-[#111315]">
-                  App Walkthrough &amp; 16 Recipe Sources
-                </div>
-                <div className="text-[10.5px] text-slate-500 font-medium mt-0.5">
-                  View how CincAI works &amp; all verified local websites
-                </div>
-              </div>
-            </div>
-            <span className="material-symbols-outlined text-slate-400">chevron_right</span>
-          </button>
-        </section>
-
-        {/* 5. Quick FAQ Accordion */}
-        <section className="flex flex-col gap-2">
-          <span className="text-[10.5px] font-extrabold uppercase tracking-wider text-slate-500 px-1">
+          <span className="text-[10.5px] font-extrabold uppercase tracking-wider text-muted px-1">
             Frequently Asked Questions
           </span>
-          <div className="bg-white rounded-2xl border border-slate-200/80 divide-y divide-slate-100 overflow-hidden shadow-xs">
+          <div className="neo-raised rounded-2xl divide-y divide-black/5 overflow-hidden">
             {FAQ_ITEMS.map((item, idx) => {
               const isOpen = openFaq === idx;
               return (
@@ -328,12 +407,12 @@ export default function SettingsView({
           </div>
         </section>
 
-        {/* 6. Demo / Kitchen Data Reset */}
+        {/* 6. Demo / Kitchen Data Reset (Neumorphic) */}
         <section className="flex flex-col gap-2">
-          <span className="text-[10.5px] font-extrabold uppercase tracking-wider text-slate-500 px-1">
+          <span className="text-[10.5px] font-extrabold uppercase tracking-wider text-muted px-1">
             Kitchen Data
           </span>
-          <div className="grid grid-cols-2 gap-2">
+          <div className="grid grid-cols-2 gap-2.5">
             <button
               type="button"
               onClick={() => {
@@ -345,10 +424,10 @@ export default function SettingsView({
                   setConfirmReset("pantry");
                 }
               }}
-              className={`py-2.5 px-3 rounded-2xl text-[11px] font-extrabold border transition-all cursor-pointer ${
+              className={`py-2.5 px-3 rounded-2xl text-[11px] font-extrabold transition-all cursor-pointer active:scale-95 ${
                 confirmReset === "pantry"
-                  ? "bg-rose-600 text-white border-rose-600"
-                  : "bg-white text-rose-600 border-rose-200 hover:bg-rose-50"
+                  ? "bg-rose-600 text-white shadow-md"
+                  : "neo-raised-sm text-rose-600"
               }`}
             >
               {confirmReset === "pantry" ? "Tap Again to Clear" : "Clear Pantry"}
@@ -364,10 +443,10 @@ export default function SettingsView({
                   setConfirmReset("grocery");
                 }
               }}
-              className={`py-2.5 px-3 rounded-2xl text-[11px] font-extrabold border transition-all cursor-pointer ${
+              className={`py-2.5 px-3 rounded-2xl text-[11px] font-extrabold transition-all cursor-pointer active:scale-95 ${
                 confirmReset === "grocery"
-                  ? "bg-rose-600 text-white border-rose-600"
-                  : "bg-white text-rose-600 border-rose-200 hover:bg-rose-50"
+                  ? "bg-rose-600 text-white shadow-md"
+                  : "neo-raised-sm text-rose-600"
               }`}
             >
               {confirmReset === "grocery" ? "Tap Again to Clear" : "Clear Grocery"}
