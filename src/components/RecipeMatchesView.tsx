@@ -98,10 +98,11 @@ function RecipeMatchesView({
   }, [pantrySig]);
   const [isFilterOpen, setIsFilterOpen] = useState<boolean>(false);
   const [favoritesOnly, setFavoritesOnly] = useState<boolean>(false);
-  const [favoriteIds, setFavoriteIds] = useState<number[]>(() => getFavoriteRecipeIds());
+  const [favoriteIds, setFavoriteIds] = useState<number[]>([]);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
+    setFavoriteIds(getFavoriteRecipeIds());
     const onFavsChanged = (e: Event) => {
       const next = (e as CustomEvent<number[]>).detail;
       setFavoriteIds(Array.isArray(next) ? next : getFavoriteRecipeIds());

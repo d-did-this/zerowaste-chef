@@ -92,12 +92,13 @@ export default function SettingsView({
   const [openFaq, setOpenFaq] = useState<number | null>(null);
   const [showSources, setShowSources] = useState<boolean>(false);
   const [showCooked, setShowCooked] = useState<boolean>(false);
-  const [cookedHistory, setCookedHistory] = useState<CookedDishRecord[]>(() => getCookedHistory());
+  const [cookedHistory, setCookedHistory] = useState<CookedDishRecord[]>([]);
   const [confirmReset, setConfirmReset] = useState<"pantry" | "grocery" | null>(null);
   const [visitorCount, setVisitorCount] = useState<number | null>(null);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
+    setCookedHistory(getCookedHistory());
     const onCookedChanged = (e: Event) => {
       const next = (e as CustomEvent<CookedDishRecord[]>).detail;
       setCookedHistory(Array.isArray(next) ? next : getCookedHistory());
