@@ -1,12 +1,14 @@
 import type { NextConfig } from "next";
 
-const CSP_REPORT_ONLY = [
+const CONTENT_SECURITY_POLICY = [
   "default-src 'self'",
   "script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'",
   "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
   "font-src 'self' https://fonts.gstatic.com",
-  "img-src 'self' data: blob: https://images.openfoodfacts.org https://images.unsplash.com",
-  "connect-src 'self' https://tfhub.dev https://storage.googleapis.com https://www.kaggle.com",
+  "img-src 'self' data: blob: https://*.openfoodfacts.org https://images.unsplash.com",
+  "media-src 'self' blob:",
+  "worker-src 'self' blob:",
+  "connect-src 'self' https://tfhub.dev https://storage.googleapis.com https://www.kaggle.com https://cdn.jsdelivr.net",
   "frame-ancestors 'none'",
   "object-src 'none'",
   "base-uri 'self'",
@@ -29,8 +31,8 @@ const nextConfig: NextConfig = {
             value: "camera=(self), microphone=(), geolocation=()",
           },
           {
-            key: "Content-Security-Policy-Report-Only",
-            value: CSP_REPORT_ONLY,
+            key: "Content-Security-Policy",
+            value: CONTENT_SECURITY_POLICY,
           },
         ],
       },

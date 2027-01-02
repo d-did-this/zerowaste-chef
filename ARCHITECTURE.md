@@ -45,3 +45,17 @@ ZeroWaste Chef is a pure soft neumorphic smart AI pantry, kitchen scanner, and m
 - **Live Web App (PWA)**: https://cincai.vercel.app
 - **Launch Commercial (Landscape, 2:11, 60fps)**: https://youtu.be/KkVtkh2cWpI
 - **YouTube Shorts (Vertical 9:16, 0:55, 60fps)**: https://youtube.com/shorts/vS5kk-kMlrg
+
+## Security Hardening & Client-Side Security (Commit `7439130`)
+- **Shared Per-IP Rate Limiter (`src/utils/rateLimit.ts`)**: Bounded sliding-window rate limiter with automatic bucket pruning (`x-forwarded-for` / `x-real-ip`).
+- **Cloud Vision Proxy Hardening (`src/app/api/classify/route.ts`)**:
+  - Per-IP rate limit: 15 requests/minute (`429 Too Many Requests` + `Retry-After`).
+  - Base64 payload cap: 2,000,000 chars (~1.5 MB, returns `413 Payload Too Large`).
+  - Strict MIME allowlist: `image/jpeg`, `image/png`, `image/webp` (rejects SVG/other types with `400`).
+  - Gemini API key moved from URL query string to `x-goog-api-key` HTTP header.
+  - Raw upstream error details removed from client JSON responses (logged server-side only).
+- **Visitor Counter Anti-Spam (`src/app/api/visitors/route.ts`)**: Per-IP rate limit of 5 increments per 10 minutes on `POST /api/visitors` (excess calls return current count without incrementing).
+- **HTTP Security Headers & CSP (`next.config.ts`)**:
+  - `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy: camera=(self), microphone=(), geolocation=()`.
+  - Enforcing `Content-Security-Policy` tailored for Next.js, TensorFlow.js (`'wasm-unsafe-eval'`), camera/media (`media-src 'self' blob:`), Google Fonts, Open Food Facts / Unsplash images, TFHub / GCS / jsDelivr model weights, and `'self'` for Vercel Analytics & Speed Insights.
+- **Static Audit Verification**: Zero XSS sinks (`dangerouslySetInnerHTML`, `innerHTML`, `eval`), zero `NEXT_PUBLIC_` secret leaks, and strict regex + `encodeURIComponent` validation on `/api/barcode`.
