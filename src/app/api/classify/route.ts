@@ -1,5 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { findMatchingMalaysianIngredient, MALAYSIAN_INGREDIENTS_DB } from "@/utils/malaysianIngredients";
+import { checkRateLimit, getClientIp } from "@/utils/rateLimit";
+
+const MAX_IMAGE_CHARS = 2_000_000; // ~1.5 MB base64 cap
+const ALLOWED_MIME_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
 
 // Active Gemini candidate models in order of priority (handles transient 503 or quota limits)
 const CANDIDATE_MODELS = [
@@ -16,16 +20,54 @@ const GROQ_VISION_MODELS = [
 
 export async function POST(req: NextRequest) {
   try {
+    const clientIp = getClientIp(req);
+    const rate = checkRateLimit(`classify:${clientIp}`, 15, 60_000);
+    if (!rate.allowed) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: "RATE_LIMITED",
+          message: "Too many scans right now. Please wait a moment and try again.",
+        },
+        {
+          status: 429,
+          headers: { "Retry-After": String(rate.retryAfterSec) },
+        }
+      );
+    }
+
     const body = await req.json();
     const { image, apiKey, provider = "gemini" } = body;
 
-    if (!image) {
+    if (!image || typeof image !== "string") {
       return NextResponse.json({ error: "No image provided" }, { status: 400 });
+    }
+
+    if (image.length > MAX_IMAGE_CHARS) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: "IMAGE_TOO_LARGE",
+          message: "Image is too large. Please capture or upload a smaller photo.",
+        },
+        { status: 413 }
+      );
     }
 
     // Extract base64 and mime type
     const match = image.match(/^data:(image\/[a-zA-Z+]+);base64,(.+)$/);
-    const mimeType = match ? match[1] : "image/jpeg";
+    const rawMimeType = match ? match[1].toLowerCase() : "image/jpeg";
+    if (!ALLOWED_MIME_TYPES.has(rawMimeType)) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: "UNSUPPORTED_IMAGE_TYPE",
+          message: "Unsupported image format. Please use JPEG, PNG, or WebP.",
+        },
+        { status: 400 }
+      );
+    }
+    const mimeType = rawMimeType;
     const base64Data = match ? match[2] : image;
     const dataUrl = match ? image : `data:${mimeType};base64,${base64Data}`;
 
@@ -175,11 +217,12 @@ Respond with STRICT JSON only (no markdown, no backticks, no code fence). Format
       for (const model of CANDIDATE_MODELS) {
         try {
           const response = await fetch(
-            `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${activeGeminiKey}`,
+            `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
             {
               method: "POST",
               headers: {
                 "Content-Type": "application/json",
+                "x-goog-api-key": activeGeminiKey,
               },
               signal: AbortSignal.timeout(8000),
               body: JSON.stringify({
@@ -236,7 +279,6 @@ Respond with STRICT JSON only (no markdown, no backticks, no code fence). Format
         success: false,
         error: "CLOUD_VISION_FAILED",
         message: "Cloud Vision service is temporarily busy or rate-limited. Please retry in a moment.",
-        details: lastError ? lastError.slice(0, 150) : undefined,
       },
       { status: lastStatusCode >= 400 && lastStatusCode < 600 ? lastStatusCode : 503 }
     );

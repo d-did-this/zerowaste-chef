@@ -1,4 +1,5 @@
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
+import { checkRateLimit, getClientIp } from "@/utils/rateLimit";
 
 const NAMESPACE = "cincai-chef";
 const KEY = "visitors";
@@ -31,8 +32,10 @@ export async function GET() {
   );
 }
 
-export async function POST() {
-  const count = await fetchCount(true);
+export async function POST(req: NextRequest) {
+  const clientIp = getClientIp(req);
+  const rate = checkRateLimit(`visitors:${clientIp}`, 5, 10 * 60_000);
+  const count = await fetchCount(rate.allowed);
   return NextResponse.json(
     { count },
     { headers: { "Cache-Control": "no-store" } }
